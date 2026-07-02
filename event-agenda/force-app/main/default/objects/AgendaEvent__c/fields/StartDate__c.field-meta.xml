@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>StartDate__c</fullName>
+    <label>Start Date</label>
+    <description>The first day of the conference event.</description>
+    <inlineHelpText>Select the opening date of the conference.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Date</type>
+</CustomField>

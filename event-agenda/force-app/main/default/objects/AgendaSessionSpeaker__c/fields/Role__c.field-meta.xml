@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Role__c</fullName>
+    <label>Role</label>
+    <description>The role this speaker plays in the session (e.g., Primary Speaker, Moderator).</description>
+    <inlineHelpText>Select the role this speaker has in the session.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Primary Speaker</fullName><default>true</default><label>Primary Speaker</label></value>
+            <value><fullName>Moderator</fullName><default>false</default><label>Moderator</label></value>
+            <value><fullName>Panelist</fullName><default>false</default><label>Panelist</label></value>
+            <value><fullName>Co-Presenter</fullName><default>false</default><label>Co-Presenter</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

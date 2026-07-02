@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Agb Agenda Tabs Read</label>
+    <description>Makes the Agenda Builder object tabs (Events, Locations, Sessions, Speakers) visible in navigation, e.g. in the Agenda Builder app. Tab visibility only; object and field access are granted by the Agb_* CRUD permission sets.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <tabSettings>
+        <tab>AgendaEvent__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>AgendaLocation__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>AgendaSession__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>AgendaSpeaker__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

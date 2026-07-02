@@ -21,6 +21,7 @@ org, including by an AI assistant working directly in your store.
 | [`simple-lms/`](simple-lms/) | A self-paced learning management system built from StoreConnect primitives (Articles, a progress object, theme templates, Flows). |
 | [`site-migration/`](site-migration/) | Replicate a StoreConnect store from one org into another — or copy one within an org — catalog, content, theme, and POS, via the `sf` CLI. |
 | [`ai-content-agent/`](ai-content-agent/) | A safe, scoped **API-only user** pattern for letting an AI agent edit StoreConnect content without access to pricing, orders, or customers. |
+| [`event-agenda/`](event-agenda/) | A conference/event agenda: a public filterable schedule page, per-attendee favourites that persist to Salesforce, and an internal Lightning builder app - all from custom objects, Flows, and theme templates. |
 
 ## StoreConnect documentation
 

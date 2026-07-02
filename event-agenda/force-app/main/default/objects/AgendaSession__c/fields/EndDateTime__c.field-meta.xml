@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>EndDateTime__c</fullName>
+    <label>End Date/Time</label>
+    <description>The date and time when this session ends.</description>
+    <inlineHelpText>Select the date and time this session ends (must be after start time).</inlineHelpText>
+    <externalId>false</externalId>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>DateTime</type>
+</CustomField>

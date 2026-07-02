@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Agb Apex Execute</label>
+    <description>Grants execute access to the AgendaSessionController Apex class. Required for the agendaBuilder LWC to make server-side calls. Assign alongside attendee or admin object permissions.</description>
+    <license>Salesforce</license>
+    <classAccesses>
+        <apexClass>AgendaSessionController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+</PermissionSet>

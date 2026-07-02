@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Agb Storefront Favorites Write</label>
+    <description>Edit FLS on Contact.AgendaFavorites__c so the StoreConnect storefront guest user can persist attendee agenda selections (update current_customer). License-agnostic for the Guest User License.</description>
+    <fieldPermissions>
+        <field>Contact.AgendaFavorites__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+</PermissionSet>

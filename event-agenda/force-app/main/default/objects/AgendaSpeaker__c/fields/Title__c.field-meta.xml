@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Title__c</fullName>
+    <label>Title</label>
+    <description>Professional title or job title of the speaker (e.g., CEO, Director of Engineering).</description>
+    <inlineHelpText>Enter the speaker's current professional title.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>255</length>
+    <unique>false</unique>
+</CustomField>

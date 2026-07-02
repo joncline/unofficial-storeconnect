@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <description>Root component for the Agenda Builder app. Displays a conference schedule as a CSS grid time visualization with favoriting, speaker profiles, and personal agenda.</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightning__RecordPage</target>
+        <target>lightning__HomePage</target>
+        <target>lightning__Tab</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__AppPage,lightning__HomePage">
+            <property
+                name="eventId"
+                type="String"
+                label="Agenda Event ID"
+                description="The Salesforce record ID of the AgendaEvent__c to display."
+            />
+        </targetConfig>
+        <targetConfig targets="lightning__RecordPage">
+            <property
+                name="recordId"
+                type="String"
+                label="Record ID"
+                description="Automatically set to the current AgendaEvent__c record ID."
+            />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

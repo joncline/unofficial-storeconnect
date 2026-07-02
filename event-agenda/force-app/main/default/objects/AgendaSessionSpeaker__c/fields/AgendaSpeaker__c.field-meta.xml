@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AgendaSpeaker__c</fullName>
+    <label>Agenda Speaker</label>
+    <description>The speaker assigned to this session (second Master-Detail).</description>
+    <inlineHelpText>The speaker presenting at or participating in this session.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>AgendaSpeaker__c</referenceTo>
+    <relationshipLabel>Agenda Session Speakers</relationshipLabel>
+    <relationshipName>AgendaSessionSpeakers</relationshipName>
+    <relationshipOrder>1</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackTrending>false</trackTrending>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

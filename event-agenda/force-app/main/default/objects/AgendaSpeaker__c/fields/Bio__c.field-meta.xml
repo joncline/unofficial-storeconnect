@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Bio__c</fullName>
+    <label>Bio</label>
+    <description>Full speaker biography displayed in the speaker profile modal.</description>
+    <inlineHelpText>Enter a detailed biography for the speaker (up to 5000 characters).</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+    <length>5000</length>
+    <visibleLines>8</visibleLines>
+</CustomField>

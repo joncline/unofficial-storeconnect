@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Description__c</fullName>
+    <label>Description</label>
+    <description>Detailed description of the session content, objectives, and takeaways.</description>
+    <inlineHelpText>Describe what attendees will learn or experience in this session.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+    <length>5000</length>
+    <visibleLines>8</visibleLines>
+</CustomField>

@@ -1,0 +1,101 @@
+<template>
+    <div class="agenda-builder">
+
+        <!-- Loading -->
+        <template lwc:if={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading agenda" size="large"></lightning-spinner>
+                <p class="loading-msg">Loading agenda…</p>
+            </div>
+        </template>
+
+        <!-- Error -->
+        <template lwc:if={hasError}>
+            <div class="error-container">
+                <span class="material-symbols-outlined error-icon">error</span>
+                <h2 class="error-heading">Unable to load agenda</h2>
+                <p class="error-msg">{errorMessage}</p>
+                <button class="retry-btn" onclick={handleRetry}>Try again</button>
+            </div>
+        </template>
+
+        <!-- Main content -->
+        <template lwc:if={hasData}>
+
+            <!-- Schedule view -->
+            <template lwc:if={isScheduleView}>
+
+                <!-- Day tabs (multi-day events) -->
+                <template lwc:if={hasDayTabs}>
+                    <div class="toolbar">
+                        <div class="day-tabs" role="tablist" aria-label="Select day">
+                            <template for:each={dayTabs} for:item="tab">
+                                <button
+                                    key={tab.index}
+                                    class={tab.cssClass}
+                                    data-index={tab.index}
+                                    onclick={handleDayTabClick}
+                                    role="tab"
+                                    aria-selected={tab.isActive}
+                                >{tab.label}</button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Filter bar -->
+                <c-agenda-filter-bar
+                    tracks={tracks}
+                    selected-track={selectedTrack}
+                    show-past-sessions={showPastSessions}
+                    track-colors={trackColors}
+                    onfiltertrack={handleFilterTrack}
+                    ontoggleshowpast={handleToggleShowPast}
+                ></c-agenda-filter-bar>
+
+                <!-- Time grid -->
+                <c-agenda-time-grid
+                    sessions={sessionsForDay}
+                    locations={locations}
+                    min-start-epoch={minStartEpochForDay}
+                    max-end-epoch={maxEndEpochForDay}
+                    selected-track={selectedTrack}
+                    optimistic-favorites={optimisticFavoritesArray}
+                    now-epoch={nowEpoch}
+                    has-hidden-past-sessions={hasHiddenPastSessions}
+                    onfavoritesession={handleFavoriteSession}
+                    onopenspeaker={handleOpenSpeaker}
+                ></c-agenda-time-grid>
+
+            </template>
+
+            <!-- My Agenda view -->
+            <template lwc:if={isMyAgendaView}>
+                <c-agenda-my-agenda
+                    sessions={personalSessions}
+                    now-epoch={nowEpoch}
+                    is-loading={isPersonalLoading}
+                    onfavoritesession={handleFavoriteSession}
+                    onopenspeaker={handleOpenSpeaker}
+                    ontoggleview={handleToggleView}
+                ></c-agenda-my-agenda>
+            </template>
+
+        </template>
+
+        <!-- Speaker modal (global, shown regardless of view) -->
+        <template lwc:if={selectedSpeakerId}>
+            <c-agenda-speaker-modal
+                speaker-id={selectedSpeakerId}
+                onclose={handleCloseSpeakerModal}
+            ></c-agenda-speaker-modal>
+        </template>
+
+        <!-- Mobile nav (always rendered, hidden on desktop via CSS) -->
+        <c-agenda-mobile-nav
+            current-view={currentView}
+            onnavchange={handleNavChange}
+        ></c-agenda-mobile-nav>
+
+    </div>
+</template>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>IsPublished__c</fullName>
+    <label>Is Published</label>
+    <description>Controls whether this session is visible to attendees in the agenda builder.</description>
+    <inlineHelpText>Check to publish this session and make it visible to attendees.</inlineHelpText>
+    <externalId>false</externalId>
+    <defaultValue>false</defaultValue>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

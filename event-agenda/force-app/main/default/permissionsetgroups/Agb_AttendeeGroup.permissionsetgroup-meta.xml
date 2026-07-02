@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSetGroup xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Combined permission set group for conference attendees. Grants read access to all agenda data, ability to manage personal favorites, Apex controller access, and LWC tab visibility.</description>
+    <label>Agb Attendee Group</label>
+    <permissionSets>Agb_Attendee_Read</permissionSets>
+    <permissionSets>Agb_Attendee_Write</permissionSets>
+    <permissionSets>Agb_Apex_Execute</permissionSets>
+    <permissionSets>Agb_LWC_Access</permissionSets>
+    <status>Updated</status>
+</PermissionSetGroup>

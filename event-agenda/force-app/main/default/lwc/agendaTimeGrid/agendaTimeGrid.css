@@ -1,0 +1,262 @@
+:host {
+    display: block;
+    --clr-primary: #2b4bb9;
+    --clr-surface: #faf8ff;
+    --clr-surface-low: #f2f3ff;
+    --clr-surface-container: #eaedff;
+    --clr-surface-high: #e2e7ff;
+    --clr-surface-highest: #dae2fd;
+    --clr-surface-lowest: #ffffff;
+    --clr-surface-dim: #d2d9f4;
+    --clr-on-surface: #131b2e;
+    --clr-on-surface-var: #434655;
+    --clr-outline-var: #c3c6d7;
+    --font-display: 'Manrope', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --radius-lg: 0.5rem;
+}
+
+/* ─── Wrapper ────────────────────────────────────────────────────────────── */
+.time-grid-wrapper {
+    display: flex;
+    flex-direction: column;
+    background: var(--clr-surface);
+}
+
+/* ─── Sticky location header ─────────────────────────────────────────────── */
+.grid-header-sticky {
+    display: grid;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(250, 248, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 1px 0 var(--clr-outline-var);
+}
+
+.time-col-spacer {
+    background: transparent;
+}
+
+.location-header {
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    background: var(--clr-surface-low);
+    border-radius: var(--radius-lg);
+    margin: 0.5rem 0.25rem;
+    min-width: 160px;
+    text-align: center;
+    align-items: center;
+}
+
+.location-name {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--clr-on-surface);
+}
+
+.location-sub {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.location-floor {
+    font-family: var(--font-body);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--clr-on-surface-var);
+}
+
+.cap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    font-family: var(--font-body);
+    font-size: 0.625rem;
+    color: var(--clr-on-surface-var);
+    font-weight: 500;
+}
+
+.cap-badge .material-symbols-outlined { font-size: 0.75rem; }
+
+.virtual-badge {
+    font-family: var(--font-body);
+    font-size: 0.5rem;
+    font-weight: 700;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: rgba(43,75,185,.1);
+    color: var(--clr-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ─── Global sessions band ───────────────────────────────────────────────── */
+.global-sessions-band {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1.25rem;
+    background: var(--clr-surface-low);
+    border-bottom: 1px solid var(--clr-surface-container);
+}
+
+.global-session-wrapper {
+    min-height: 80px;
+}
+
+/* ─── Grid scroll container ──────────────────────────────────────────────── */
+.grid-scroll-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 320px);
+    min-height: 300px;
+}
+
+/* ─── Grid outer ─────────────────────────────────────────────────────────── */
+.grid-outer {
+    min-width: calc(80px + var(--location-count, 1) * 200px);
+    display: flex;
+    flex-direction: column;
+    padding: 0 0.75rem;
+}
+
+/* ─── Grid body ──────────────────────────────────────────────────────────── */
+.grid-body {
+    display: grid;
+    flex: 1;
+}
+
+/* ─── Time labels column ─────────────────────────────────────────────────── */
+.time-labels-col {
+    width: 80px;
+    display: grid;
+    grid-auto-rows: 8px;
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    background: var(--clr-surface);
+}
+
+.time-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-right: 0.75rem;
+    transform: translateY(-50%);
+}
+
+.time-hour-text {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--clr-on-surface);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.time-ampm-text {
+    font-family: var(--font-body);
+    font-size: 0.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--clr-on-surface-var);
+    margin-top: 0.125rem;
+}
+
+/* ─── Sessions grid ──────────────────────────────────────────────────────── */
+.sessions-grid {
+    display: grid;
+    grid-auto-rows: 8px;
+    position: relative;
+}
+
+/* ─── Row guides (hourly lines) ──────────────────────────────────────────── */
+.grid-row-guide {
+    border-top: 1px solid var(--clr-surface-container);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ─── Session wrapper ────────────────────────────────────────────────────── */
+.session-wrapper {
+    min-height: 0;
+    overflow: hidden;
+    z-index: 1;
+}
+
+/* ─── Empty state ────────────────────────────────────────────────────────── */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 4rem 1rem;
+    text-align: center;
+}
+
+.empty-icon {
+    font-size: 3rem;
+    color: var(--clr-surface-highest);
+}
+
+.empty-msg {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--clr-on-surface-var);
+    margin: 0;
+}
+
+.empty-sub {
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: var(--clr-on-surface-var);
+    margin: 0;
+    opacity: 0.7;
+}
+
+/* ─── Mobile: single-column timeline ────────────────────────────────────── */
+@media (max-width: 767px) {
+    .grid-header-sticky { display: none; }
+
+    .grid-scroll-container { max-height: none; overflow: visible; }
+
+    .grid-outer { min-width: 0; padding: 0 1rem; }
+
+    .time-labels-col { display: none; }
+
+    .grid-body { grid-template-columns: 1fr; }
+
+    .sessions-grid {
+        grid-template-columns: 1fr !important;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .session-wrapper {
+        padding: 0 !important;
+        grid-column: 1 / -1 !important;
+        grid-row: auto !important;
+    }
+}
+
+/* ─── Material Symbols ───────────────────────────────────────────────────── */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1;
+}

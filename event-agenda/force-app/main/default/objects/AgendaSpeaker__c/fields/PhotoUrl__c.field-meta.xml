@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>PhotoUrl__c</fullName>
+    <label>Photo URL</label>
+    <description>URL of the speaker's headshot or profile photo.</description>
+    <inlineHelpText>Paste the URL of the speaker's profile photo.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Url</type>
+</CustomField>

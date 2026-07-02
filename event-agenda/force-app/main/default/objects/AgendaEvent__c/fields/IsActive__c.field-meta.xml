@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>IsActive__c</fullName>
+    <label>Is Active</label>
+    <description>Indicates whether this event is currently active and visible to attendees.</description>
+    <inlineHelpText>Check to make this event visible in the agenda builder.</inlineHelpText>
+    <externalId>false</externalId>
+    <defaultValue>true</defaultValue>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

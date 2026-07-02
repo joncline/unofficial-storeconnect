@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>FavoriteCount__c</fullName>
+    <label>Favorite Count</label>
+    <description>Roll-up summary count of AgendaFavorite__c records for this session, showing how many attendees have favorited it.</description>
+    <inlineHelpText>Automatically calculated count of attendees who have favorited this session.</inlineHelpText>
+    <externalId>false</externalId>
+    <summaryForeignKey>AgendaFavorite__c.AgendaSession__c</summaryForeignKey>
+    <summaryOperation>COUNT</summaryOperation>
+    <trackTrending>false</trackTrending>
+    <type>Summary</type>
+</CustomField>

@@ -1,0 +1,104 @@
+<template>
+    <div class="time-grid-wrapper">
+
+        <!-- Sticky location headers -->
+        <div class="grid-header-sticky" style={gridHeaderStyle}>
+            <div class="time-col-spacer"></div>
+            <template for:each={locations} for:item="loc">
+                <div key={loc.id} class="location-header">
+                    <span class="location-name">{loc.name}</span>
+                    <div class="location-sub">
+                        <template lwc:if={loc.floorOrBuilding}>
+                            <span class="location-floor">{loc.floorOrBuilding}</span>
+                        </template>
+                        <template lwc:if={loc.capacity}>
+                            <span class="cap-badge">
+                                <span class="material-symbols-outlined">group</span>
+                                {loc.capacity}
+                            </span>
+                        </template>
+                        <template lwc:if={loc.isVirtual}>
+                            <span class="virtual-badge">Virtual</span>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Global sessions band (above scrollable grid) -->
+        <template lwc:if={hasGlobalSessions}>
+            <div class="global-sessions-band">
+                <template for:each={globalSessions} for:item="gs">
+                    <div key={gs.session.id} class="global-session-wrapper">
+                        <c-agenda-session-card
+                            session={gs.session}
+                            is-favorited={gs.session.isFavorited}
+                            now-epoch={nowEpoch}
+                            onfavoritesession={handleFavoriteForward}
+                            onopenspeaker={handleSpeakerForward}
+                        ></c-agenda-session-card>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Scrollable grid body -->
+        <div class="grid-scroll-container">
+            <div class="grid-outer" style={gridOuterStyle}>
+                <div class="grid-body" style={gridBodyStyle}>
+
+                    <!-- Time labels column -->
+                    <div class="time-labels-col">
+                        <template for:each={timeLabels} for:item="label">
+                            <div key={label.epoch} class="time-label" style={label.style}>
+                                <span class="time-hour-text">{label.hourText}</span>
+                                <span class="time-ampm-text">{label.ampm}</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Sessions grid -->
+                    <div class="sessions-grid" style={sessionsGridStyle}>
+                        <template for:each={gridRowGuides} for:item="guide">
+                            <div
+                                key={guide.row}
+                                class="grid-row-guide"
+                                style={guide.style}
+                                aria-hidden="true"
+                            ></div>
+                        </template>
+
+                        <template for:each={allSessionsWithPosition} for:item="positioned">
+                            <div
+                                key={positioned.session.id}
+                                class="session-wrapper"
+                                style={positioned.style}
+                            >
+                                <c-agenda-session-card
+                                    session={positioned.session}
+                                    is-favorited={positioned.session.isFavorited}
+                                    now-epoch={nowEpoch}
+                                    onfavoritesession={handleFavoriteForward}
+                                    onopenspeaker={handleSpeakerForward}
+                                ></c-agenda-session-card>
+                            </div>
+                        </template>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <template lwc:if={isEmpty}>
+            <div class="empty-state">
+                <span class="material-symbols-outlined empty-icon">event_busy</span>
+                <p class="empty-msg">No sessions to display.</p>
+                <template lwc:if={hasHiddenPastSessions}>
+                    <p class="empty-sub">Toggle "Show past" to see completed sessions.</p>
+                </template>
+            </div>
+        </template>
+
+    </div>
+</template>

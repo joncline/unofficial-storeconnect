@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>TrackName__c</fullName>
+    <label>Track Name</label>
+    <description>Name of the content track this session belongs to (e.g., "Developer", "Admin", "Marketing").</description>
+    <inlineHelpText>Enter the track or theme this session belongs to for filtering purposes.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>80</length>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>TrackColor__c</fullName>
+    <label>Track Color</label>
+    <description>Hex color code (e.g., #FF5733) used to visually identify this session's track in the agenda grid.</description>
+    <inlineHelpText>Enter a 7-character hex color code (e.g., #3B82F6) to color-code this track.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>7</length>
+    <unique>false</unique>
+</CustomField>
