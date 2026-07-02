@@ -1,0 +1,187 @@
+<template>
+    <!-- ═══ DESKTOP LAYOUT (≥768px) ══════════════════════════════════════════ -->
+    <div class="desktop-layout">
+
+        <!-- Sidebar -->
+        <aside class="agenda-sidebar">
+            <template lwc:if={hasDayTabs}>
+                <div class="sidebar-section">
+                    <h3 class="sidebar-section-label">Event Days</h3>
+                    <nav class="day-nav">
+                        <template for:each={dayTabs} for:item="tab">
+                            <button
+                                key={tab.index}
+                                class={tab.cssClass}
+                                data-index={tab.index}
+                                onclick={handleDayTabClick}
+                            >
+                                <span>{tab.label}</span>
+                                <span class={tab.badgeClass}>{tab.sessionCount}</span>
+                            </button>
+                        </template>
+                    </nav>
+                </div>
+            </template>
+
+            <div class="stats-card">
+                <div class="stats-header">
+                    <span class="material-symbols-outlined">info</span>
+                    <span class="stats-title">Agenda Stats</span>
+                </div>
+                <p class="stats-hours">{totalContentHours}h</p>
+                <p class="stats-label">Total Content</p>
+            </div>
+        </aside>
+
+        <!-- Main area -->
+        <section class="agenda-main">
+
+            <!-- Action row -->
+            <div class="action-row">
+                <button class="action-btn">
+                    <span class="material-symbols-outlined">ios_share</span>
+                    Export
+                </button>
+                <button class="action-btn">
+                    <span class="material-symbols-outlined">print</span>
+                    Print
+                </button>
+                <div class="action-divider"></div>
+                <button class="action-btn action-btn--primary" onclick={handleBrowseSchedule}>
+                    <span class="material-symbols-outlined">calendar_month</span>
+                    Full Agenda
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <template lwc:if={isLoading}>
+                <div class="loading-state">
+                    <lightning-spinner alternative-text="Loading your agenda" size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <!-- Empty -->
+            <template lwc:if={isEmpty}>
+                <div class="empty-state">
+                    <span class="material-symbols-outlined empty-icon">bookmark_add</span>
+                    <p class="empty-title">Your agenda is empty</p>
+                    <p class="empty-desc">Browse the schedule and add sessions to your personal agenda.</p>
+                    <button class="browse-btn" onclick={handleBrowseSchedule}>Browse Schedule</button>
+                </div>
+            </template>
+
+            <!-- Session time blocks -->
+            <template lwc:if={hasSessions}>
+                <div class="time-blocks">
+                    <template for:each={sessionTimeBlocks} for:item="block">
+                        <div key={block.timeKey} class={block.cssClass}>
+                            <div class="block-time-col">
+                                <span class="block-time-hour">{block.hourText}</span>
+                                <span class="block-time-ampm">{block.ampm}</span>
+                            </div>
+                            <div class="block-sessions">
+                                <template for:each={block.sessions} for:item="s">
+                                    <c-agenda-session-card
+                                        key={s.id}
+                                        session={s}
+                                        is-favorited="true"
+                                        now-epoch={nowEpoch}
+                                        variant="my-agenda"
+                                        onfavoritesession={handleRemoveFavorite}
+                                        onopenspeaker={handleOpenSpeaker}
+                                    ></c-agenda-session-card>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Next up alert -->
+                <template lwc:if={nextUpSession}>
+                    <div class="next-up-alert">
+                        <h4 class="next-up-title">Next up:</h4>
+                        <p class="next-up-session">{nextUpSession.name}</p>
+                        <p class="next-up-desc">Starts in {nextUpMinutes} minutes
+                            <template lwc:if={nextUpSession.locationName}>
+                                · {nextUpSession.locationName}
+                            </template>
+                        </p>
+                        <button class="next-up-map-btn">
+                            <span class="material-symbols-outlined">map</span>
+                            View Floor Map
+                        </button>
+                    </div>
+                </template>
+            </template>
+
+        </section>
+    </div>
+
+    <!-- ═══ MOBILE LAYOUT (<768px) ═══════════════════════════════════════════ -->
+    <div class="mobile-layout">
+
+        <div class="mobile-header">
+            <p class="mobile-header-label">Your Selection</p>
+            <h1 class="mobile-header-title">My Agenda</h1>
+            <p class="mobile-header-date">{mobileDateSubtitle}</p>
+        </div>
+
+        <button class="sync-btn">
+            <span class="material-symbols-outlined">sync</span>
+            Sync to Calendar
+        </button>
+
+        <!-- Loading (mobile) -->
+        <template lwc:if={isLoading}>
+            <div class="loading-state">
+                <lightning-spinner alternative-text="Loading your agenda" size="medium"></lightning-spinner>
+            </div>
+        </template>
+
+        <!-- Empty (mobile) -->
+        <template lwc:if={isEmpty}>
+            <div class="empty-state empty-state--mobile">
+                <span class="material-symbols-outlined empty-icon">bookmark_add</span>
+                <p class="empty-title">Your agenda is empty</p>
+                <button class="browse-btn" onclick={handleBrowseSchedule}>Browse Schedule</button>
+            </div>
+        </template>
+
+        <!-- Timeline -->
+        <template lwc:if={hasSessions}>
+            <div class="timeline-container">
+                <div class="timeline-line" aria-hidden="true"></div>
+                <template for:each={timelineSessions} for:item="ts">
+                    <div key={ts.session.id} class={ts.itemClass}>
+                        <div class="timeline-marker">
+                            <span class="timeline-time">{ts.timeLabel}</span>
+                            <div class="timeline-dot" style={ts.dotStyle}></div>
+                        </div>
+                        <c-agenda-session-card
+                            session={ts.session}
+                            is-favorited="true"
+                            now-epoch={nowEpoch}
+                            variant="my-agenda"
+                            onfavoritesession={handleRemoveFavorite}
+                            onopenspeaker={handleOpenSpeaker}
+                        ></c-agenda-session-card>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Next up alert (mobile) -->
+            <template lwc:if={nextUpSession}>
+                <div class="next-up-alert next-up-alert--mobile">
+                    <h4 class="next-up-title">Next up:</h4>
+                    <p class="next-up-session">{nextUpSession.name}</p>
+                    <p class="next-up-desc">Starts in {nextUpMinutes} minutes</p>
+                    <button class="next-up-map-btn next-up-map-btn--mobile">
+                        <span class="material-symbols-outlined">map</span>
+                        View Floor Map
+                    </button>
+                </div>
+            </template>
+        </template>
+
+    </div>
+</template>

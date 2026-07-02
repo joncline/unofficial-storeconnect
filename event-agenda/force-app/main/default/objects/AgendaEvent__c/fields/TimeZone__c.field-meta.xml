@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>TimeZone__c</fullName>
+    <label>Time Zone</label>
+    <description>IANA time zone identifier for the event (e.g., America/New_York).</description>
+    <inlineHelpText>Select the time zone in which all session times are expressed.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>America/New_York</fullName><default>false</default><label>Eastern Time (US &amp; Canada)</label></value>
+            <value><fullName>America/Chicago</fullName><default>false</default><label>Central Time (US &amp; Canada)</label></value>
+            <value><fullName>America/Denver</fullName><default>false</default><label>Mountain Time (US &amp; Canada)</label></value>
+            <value><fullName>America/Los_Angeles</fullName><default>true</default><label>Pacific Time (US &amp; Canada)</label></value>
+            <value><fullName>America/Phoenix</fullName><default>false</default><label>Arizona</label></value>
+            <value><fullName>America/Anchorage</fullName><default>false</default><label>Alaska</label></value>
+            <value><fullName>Pacific/Honolulu</fullName><default>false</default><label>Hawaii</label></value>
+            <value><fullName>Europe/London</fullName><default>false</default><label>London</label></value>
+            <value><fullName>Europe/Paris</fullName><default>false</default><label>Paris / Berlin / Amsterdam</label></value>
+            <value><fullName>Europe/Helsinki</fullName><default>false</default><label>Helsinki / Kyiv / Riga</label></value>
+            <value><fullName>Asia/Dubai</fullName><default>false</default><label>Abu Dhabi / Dubai</label></value>
+            <value><fullName>Asia/Kolkata</fullName><default>false</default><label>Mumbai / New Delhi</label></value>
+            <value><fullName>Asia/Singapore</fullName><default>false</default><label>Singapore / Kuala Lumpur</label></value>
+            <value><fullName>Asia/Tokyo</fullName><default>false</default><label>Tokyo / Osaka / Sapporo</label></value>
+            <value><fullName>Australia/Sydney</fullName><default>false</default><label>Sydney / Melbourne</label></value>
+            <value><fullName>Pacific/Auckland</fullName><default>false</default><label>Auckland / Wellington</label></value>
+            <value><fullName>UTC</fullName><default>false</default><label>UTC</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

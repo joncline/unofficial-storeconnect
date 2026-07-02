@@ -1,0 +1,15 @@
+{%- comment -%} ─── Agenda favourites write-back (StoreConnect controller hook) ──────────
+   `update current_customer` only COMMITS inside a controller action, not in a page
+   render (confirmed with StoreConnect support). This controller augments the native
+   `accounts/profiles update` action: when the submitted form carries an
+   `agenda_favorites` param (a JSON array of AgendaSession__c IDs), persist it to
+   Contact.AgendaFavorites__c. The ContactAgendaFavoriteSync trigger then materialises
+   AgendaFavorite__c rows. Guarded so normal profile edits (no param) are untouched.
+{%- endcomment -%}
+{%- if current_request.params.agenda_favorites != blank -%}
+  {% liquid
+    after
+      update current_customer, field: "AgendaFavorites__c", value: current_request.params.agenda_favorites
+    endafter
+  %}
+{%- endif -%}

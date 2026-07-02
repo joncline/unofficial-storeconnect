@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AgendaEvent__c</fullName>
+    <label>Agenda Event</label>
+    <description>The parent conference event that owns this session (Master-Detail).</description>
+    <inlineHelpText>The conference event this session belongs to.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>AgendaEvent__c</referenceTo>
+    <relationshipLabel>Agenda Sessions</relationshipLabel>
+    <relationshipName>AgendaSessions</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackTrending>false</trackTrending>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

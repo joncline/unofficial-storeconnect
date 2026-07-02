@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AgendaLocation__c</fullName>
+    <label>Agenda Location</label>
+    <description>The room or stage where this session takes place. Leave blank for Global sessions.</description>
+    <inlineHelpText>Select the room or stage for this session. Leave blank for keynotes and all-attendee sessions.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>AgendaLocation__c</referenceTo>
+    <relationshipLabel>Agenda Sessions</relationshipLabel>
+    <relationshipName>AgendaSessions</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

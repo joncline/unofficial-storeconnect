@@ -1,0 +1,106 @@
+<template>
+    <article class={cardClass} style={cardStyle} aria-label={session.name}>
+
+        <!-- Left accent bar (hidden in my-agenda variant via CSS) -->
+        <div class="track-accent" style={accentStyle}></div>
+
+        <div class="card-content">
+
+            <!-- Top row: track label or type badge + fav button -->
+            <div class="card-top-row">
+                <template lwc:if={showTypeBadge}>
+                    <span class={typeBadgeClass}>{session.sessionType}</span>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={session.trackName}>
+                        <span class="track-label" style={trackTextStyle}>{session.trackName}</span>
+                    </template>
+                </template>
+
+                <template lwc:if={showFavButton}>
+                    <button
+                        class={favoriteButtonClass}
+                        onclick={handleFavoriteClick}
+                        aria-label={favoriteAriaLabel}
+                        aria-pressed={isFavorited}
+                    >
+                        <span class="material-symbols-outlined">favorite</span>
+                    </button>
+                </template>
+            </div>
+
+            <!-- Session title -->
+            <h3 class="session-title">{session.name}</h3>
+
+            <!-- Speakers -->
+            <template lwc:if={hasSpeakers}>
+                <div class="speakers-row">
+                    <template for:each={session.speakers} for:item="speaker">
+                        <button
+                            key={speaker.id}
+                            class="speaker-chip"
+                            onclick={handleSpeakerClick}
+                            data-speaker-id={speaker.id}
+                            title={speaker.name}
+                        >
+                            <template lwc:if={speaker.photoUrl}>
+                                <img src={speaker.photoUrl} alt={speaker.name} class="speaker-avatar"/>
+                            </template>
+                            <template lwc:else>
+                                <span class="speaker-avatar speaker-initials">{speaker.initials}</span>
+                            </template>
+                            <span class="speaker-name">{speaker.name}</span>
+                        </button>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Meta row: time + location (my-agenda variant) -->
+            <template lwc:if={showMeta}>
+                <div class="meta-row">
+                    <span class="meta-item">
+                        <span class="material-symbols-outlined">schedule</span>
+                        {timeRange}
+                    </span>
+                    <template lwc:if={session.locationName}>
+                        <span class="meta-item">
+                            <span class="material-symbols-outlined">location_on</span>
+                            {session.locationName}
+                        </span>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Past state text (my-agenda variant) -->
+            <template lwc:if={showPastText}>
+                <div class="past-state-row">
+                    <span class="past-badge-pill">Session Ends</span>
+                    <span class="past-desc">This session has passed</span>
+                </div>
+            </template>
+
+            <!-- Card footer: duration + remove button (my-agenda variant) -->
+            <template lwc:if={showRemoveButton}>
+                <div class="card-footer">
+                    <template lwc:if={session.durationMinutes}>
+                        <span class="duration-text">{durationDisplay}</span>
+                    </template>
+                    <button
+                        class="remove-btn"
+                        onclick={handleFavoriteClick}
+                        aria-label="Remove from My Agenda"
+                    >
+                        <span class="material-symbols-outlined">bookmark_remove</span>
+                        <span>Remove</span>
+                    </button>
+                </div>
+            </template>
+        </div>
+
+        <!-- Completed badge (grid variant past state) -->
+        <template lwc:if={showCompletedBadge}>
+            <div class="completed-badge" aria-hidden="true">COMPLETED</div>
+        </template>
+
+    </article>
+</template>

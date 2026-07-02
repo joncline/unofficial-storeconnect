@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SortOrder__c</fullName>
+    <label>Sort Order</label>
+    <description>Numeric value controlling the left-to-right column order of this location in the agenda time grid.</description>
+    <inlineHelpText>Enter a number to control where this location appears in the agenda grid (lower = further left).</inlineHelpText>
+    <externalId>false</externalId>
+    <precision>6</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

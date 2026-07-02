@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Location__c</fullName>
+    <label>Location</label>
+    <description>Physical venue or city where the conference is held.</description>
+    <inlineHelpText>Enter the venue name, city, or address of the conference.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>255</length>
+    <unique>false</unique>
+</CustomField>

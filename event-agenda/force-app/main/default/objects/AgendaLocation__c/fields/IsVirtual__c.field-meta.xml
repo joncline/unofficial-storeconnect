@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>IsVirtual__c</fullName>
+    <label>Is Virtual</label>
+    <description>Indicates that this location is an online/virtual room rather than a physical space.</description>
+    <inlineHelpText>Check if sessions at this location are delivered virtually (online).</inlineHelpText>
+    <externalId>false</externalId>
+    <defaultValue>false</defaultValue>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

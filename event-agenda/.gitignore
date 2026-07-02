@@ -1,0 +1,28 @@
+# Salesforce / sf CLI
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+**/package.xml
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local install config (contains org-specific IDs - never commit)
+agenda.config.json
+
+# StoreConnect template record-id sidecars (org-specific, generated on install)
+theme-templates/**/*.meta
+
+# Backups written by install scripts
+scripts/_backup_*
+.prod-deploy/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.tmp.*

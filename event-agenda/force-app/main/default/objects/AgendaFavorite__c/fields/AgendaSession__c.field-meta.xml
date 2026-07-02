@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AgendaSession__c</fullName>
+    <label>Agenda Session</label>
+    <description>The session that has been favorited (Master-Detail — enables roll-up count on AgendaSession__c).</description>
+    <inlineHelpText>The session this favorite record points to.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>AgendaSession__c</referenceTo>
+    <relationshipLabel>Agenda Favorites</relationshipLabel>
+    <relationshipName>AgendaFavorites</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackTrending>false</trackTrending>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

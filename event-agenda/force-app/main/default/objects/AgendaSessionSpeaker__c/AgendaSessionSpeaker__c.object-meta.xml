@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Agenda Session Speaker</label>
+    <pluralLabel>Agenda Session Speakers</pluralLabel>
+    <nameField>
+        <label>Agenda Session Speaker Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>ASS-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ControlledByParent</sharingModel>
+    <description>Junction object linking sessions to speakers with role information.</description>
+</CustomObject>

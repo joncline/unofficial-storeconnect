@@ -1,0 +1,79 @@
+<template>
+    <div class="modal-backdrop" onclick={handleBackdropClick} role="dialog" aria-modal="true" aria-labelledby="speaker-modal-title">
+        <div class="modal-container" onclick={handleModalClick}>
+
+            <template lwc:if={isLoading}>
+                <div class="modal-loading">
+                    <lightning-spinner alternative-text="Loading speaker profile" size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:if={hasError}>
+                <div class="modal-error">
+                    <p>Unable to load speaker profile.</p>
+                </div>
+            </template>
+
+            <template lwc:if={speaker}>
+                <div class="speaker-profile">
+
+                    <!-- Header: photo + identity + close button -->
+                    <div class="modal-header">
+                        <template lwc:if={speaker.photoUrl}>
+                            <img src={speaker.photoUrl} alt={speaker.name} class="speaker-photo" />
+                        </template>
+                        <template lwc:else>
+                            <div class="speaker-photo speaker-photo--placeholder" aria-hidden="true">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a0a8c0" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </div>
+                        </template>
+
+                        <div class="speaker-identity">
+                            <h2 id="speaker-modal-title" class="speaker-name">{speaker.name}</h2>
+                            <template lwc:if={speaker.title}>
+                                <p class="speaker-title">{speaker.title}</p>
+                            </template>
+                            <template lwc:if={speaker.company}>
+                                <p class="speaker-company">{speaker.company}</p>
+                            </template>
+
+                            <div class="social-links">
+                                <template lwc:if={speaker.linkedInUrl}>
+                                    <a href={speaker.linkedInUrl} target="_blank" rel="noopener noreferrer" class="social-link">
+                                        in LinkedIn
+                                    </a>
+                                </template>
+                                <template lwc:if={speaker.twitterHandle}>
+                                    <a href={twitterUrl} target="_blank" rel="noopener noreferrer" class="social-link">
+                                        𝕏 @{speaker.twitterHandle}
+                                    </a>
+                                </template>
+                                <template lwc:if={speaker.website}>
+                                    <a href={speaker.website} target="_blank" rel="noopener noreferrer" class="social-link">
+                                        ↗ Website
+                                    </a>
+                                </template>
+                                <template lwc:if={speaker.email}>
+                                    <a href={mailtoLink} class="social-link">
+                                        ✉ {speaker.email}
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+
+                        <button class="modal-close" onclick={handleClose} aria-label="Close speaker profile">&#10005;</button>
+                    </div>
+
+                    <!-- Bio -->
+                    <template lwc:if={speaker.bio}>
+                        <div class="speaker-bio">
+                            <h3 class="bio-heading">About</h3>
+                            <p class="bio-text">{speaker.bio}</p>
+                        </div>
+                    </template>
+
+                </div>
+            </template>
+        </div>
+    </div>
+</template>

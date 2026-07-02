@@ -1,0 +1,1288 @@
+{%- comment -%} Agenda is open to anonymous visitors; write actions (favouriting,
+     My Agenda) are gated client-side with an auth prompt. No server-side guard
+     here because `{% redirect %}` doesn't actually redirect when rendered from a
+     `pages/page` template branch. {%- endcomment -%}
+
+{%- comment -%} ─── Persist favourites (controller write-back) ───────────────────────
+     `update current_customer` only COMMITS inside a controller action, not in a page
+     render. So favourites are saved by submitting StoreConnect's built-in `account`
+     form (rendered hidden below, for logged-in customers) with a hidden
+     `agenda_favorites` param; the `controllers/accounts/profiles/update` controller
+     writes it to Contact.AgendaFavorites__c, and the ContactAgendaFavoriteSync trigger
+     materialises AgendaFavorite__c rows. Requires a read_write Custom Data Mapping on
+     Contact.AgendaFavorites__c. {%- endcomment -%}
+
+{%- comment -%} Read this attendee's previously-saved favourites so the page renders
+     pre-selected. Stored as a JSON array string (StoreConnect HTML-encodes the quotes,
+     so it arrives as [&quot;...&quot;]). It is emitted below via `| json` as a JS *string*
+     — never a raw literal — and the JS decodes + JSON.parses it defensively, so no stored
+     value (encoded, malformed, or empty) can ever break the page script. {%- endcomment -%}
+{%- assign _saved_favs_json = "[]" -%}
+{%- if current_customer -%}
+  {%- assign _saved_favs_json = current_customer.data['AgendaFavorites__c'] | default: "[]" -%}
+{%- endif -%}
+
+{%- comment -%} ─── Query agenda data (server-side filter only on PK/FK fields) ─── {%- endcomment -%}
+{% query 'AgendaEvent__c' as _events %}
+{% query 'AgendaSession__c' as _sessions %}
+{% query 'AgendaSpeaker__c' as _speakers %}
+{% query 'AgendaSessionSpeaker__c' as _session_speakers %}
+{% query 'AgendaLocation__c' as _locations %}
+
+{%- comment -%} Pick the active event (or first if none flagged active) {%- endcomment -%}
+{%- assign _evt = blank -%}
+{%- for e in _events -%}
+  {%- if e.isactive__c -%}
+    {%- assign _evt = e -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if _evt == blank -%}
+  {%- assign _evt = _events.first -%}
+{%- endif -%}
+
+
+{%- comment -%} Suppress SC padding so the hero runs full-bleed {%- endcomment -%}
+<style>#SC-Main { padding-top: 0 !important; margin-top: 0 !important; }</style>
+
+<style>
+  /* ─── Reset & Base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:        #f4f6fa;
+    --surface:   #ffffff;
+    --surface2:  #eef1f7;
+    --border:    #d4d9e8;
+    --text:      #1a1e2e;
+    --muted:     #6b7294;
+    --accent:    #5046e5;
+    --accent2:   #00a87e;
+    --danger:    #d93f5e;
+    --radius:    10px;
+    --radius-lg: 16px;
+    --shadow:    0 4px 24px rgba(0,0,0,.10);
+  }
+  .agenda-wrap { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; line-height: 1.5; color: var(--text); background: var(--bg); }
+  .agenda-wrap a { color: inherit; text-decoration: none; }
+  .agenda-wrap button { cursor: pointer; border: none; background: none; font: inherit; color: inherit; }
+
+  /* ─── Hero ──────────────────────────────────────────────────── */
+  .ag-hero { position: relative; height: 260px; overflow: hidden; }
+  .ag-hero-img { width: 100%; height: 100%; object-fit: cover; opacity: .45; filter: saturate(1.2); }
+  .ag-hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(10,10,30,.15) 0%, rgba(10,10,30,.82) 85%);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 32px 48px; color: #fff;
+  }
+  .ag-hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent); color: #fff;
+    font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 10px; width: fit-content;
+  }
+  .ag-hero-title { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  .ag-hero-meta { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; color: rgba(255,255,255,.75); font-size: .9rem; }
+  .ag-hero-meta span { display: flex; align-items: center; gap: 5px; }
+
+  /* ─── Shell ─────────────────────────────────────────────────── */
+  .ag-shell { max-width: 1400px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ─── Toolbar ───────────────────────────────────────────────── */
+  .ag-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px 0 0; }
+  .ag-day-tabs { display: flex; gap: 4px; background: var(--surface); padding: 4px; border-radius: var(--radius); border: 1px solid var(--border); }
+  .ag-day-tab { padding: 8px 20px; border-radius: 7px; font-size: .88rem; font-weight: 600; color: var(--muted); transition: all .18s; }
+  .ag-day-tab:hover { color: var(--text); background: var(--surface2); }
+  .ag-day-tab.active { background: var(--accent); color: #fff; }
+  .ag-view-toggle { display: flex; gap: 4px; background: var(--surface); padding: 4px; border-radius: var(--radius); border: 1px solid var(--border); }
+  .ag-view-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 7px; font-size: .88rem; font-weight: 600; color: var(--muted); transition: all .18s; }
+  .ag-view-btn:hover { color: var(--text); background: var(--surface2); }
+  .ag-view-btn.active { background: var(--surface2); color: var(--text); }
+
+  /* ─── Filter Bar ────────────────────────────────────────────── */
+  .ag-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 0 4px; }
+  .ag-filter-label { font-size: .82rem; font-weight: 600; color: var(--muted); margin-right: 4px; }
+  .ag-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600; border: 1.5px solid var(--border); color: var(--muted); transition: all .15s; }
+  .ag-chip:hover { border-color: var(--accent); color: var(--text); }
+  .ag-chip.active { color: #fff; border-color: transparent; }
+  .ag-chip .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ag-chip-all.active { background: var(--accent); border-color: var(--accent); }
+
+  /* ─── Stats ─────────────────────────────────────────────────── */
+  .ag-stats-row { display: flex; gap: 24px; flex-wrap: wrap; padding: 14px 0 18px; border-bottom: 1px solid var(--border); font-size: .88rem; color: var(--muted); }
+  .ag-stats-row strong { color: var(--text); font-weight: 700; }
+
+  /* ─── Time Grid ─────────────────────────────────────────────── */
+  .ag-grid-wrapper { overflow-x: auto; margin-top: 20px; }
+  .ag-time-grid { display: grid; min-width: 780px; column-gap: 10px; row-gap: 0; }
+  .ag-col-header { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; font-size: .85rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: .06em; text-align: center; position: sticky; top: 0; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .ag-col-header .cap-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 500; color: var(--muted); margin-top: 3px; }
+  .ag-time-label { display: flex; align-items: flex-start; justify-content: flex-end; padding: 12px 12px 0 0; font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; border-right: 1px solid var(--border); position: relative; }
+  .ag-time-label::after { content: ''; position: absolute; right: -1px; top: 10px; width: 8px; height: 1px; background: var(--border); }
+  .ag-grid-cell { border-bottom: 1px dashed var(--border); min-height: 56px; padding: 5px; position: relative; }
+
+  /* ─── Proportional Timeline (cards positioned by start, sized by duration) ─── */
+  .ag-tl-head { display: grid; min-width: 780px; column-gap: 10px; position: sticky; top: 0; z-index: 3; background: var(--bg); }
+  .ag-tl-body { display: grid; min-width: 780px; column-gap: 10px; position: relative; }
+  .ag-tl-gutter { position: relative; border-right: 1px solid var(--border); }
+  .ag-tl-label { position: absolute; right: 12px; transform: translateY(-7px); font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .ag-tl-label::after { content: ''; position: absolute; right: -13px; top: 7px; width: 8px; height: 1px; background: var(--border); }
+  .ag-tl-col { position: relative; }
+  .ag-tl-line { position: absolute; left: 90px; right: 0; border-top: 1px dashed var(--border); pointer-events: none; z-index: 0; }
+  .ag-tl-globals { position: relative; pointer-events: none; z-index: 2; }
+  .ag-tl-globals .ag-session-card { pointer-events: auto; }
+  /* compound selector so these beat the equal-specificity `.ag-session-card` base rule below */
+  .ag-session-card.ag-tl-card { position: absolute; left: 4px; right: 4px; padding: 11px 13px; z-index: 1; }
+  .ag-tl-card .ag-card-title { margin-bottom: 3px; font-size: .9rem; }
+  .ag-tl-card .ag-card-time { margin-bottom: 0; }
+
+  /* ─── Session Card ──────────────────────────────────────────── */
+  .ag-session-card { border-radius: var(--radius); padding: 14px 16px; cursor: pointer; position: relative; transition: transform .15s, box-shadow .15s; overflow: hidden; background: var(--surface); border: 1px solid var(--border); }
+  .ag-session-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: var(--radius) 0 0 var(--radius); }
+  .ag-session-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .ag-session-card.favorited .ag-fav-btn { color: #fbbf24; }
+  .ag-card-track { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; opacity: .9; }
+  .ag-card-title { font-size: .97rem; font-weight: 700; line-height: 1.35; margin-bottom: 6px; color: var(--text); }
+  .ag-card-time { font-size: .78rem; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+  .ag-card-speakers { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .ag-speaker-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--surface2); border: 1.5px solid var(--border); font-size: .65rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+  .ag-speaker-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .ag-speaker-name { font-size: .78rem; color: var(--muted); }
+  .ag-fav-btn { position: absolute; top: 10px; right: 10px; color: var(--border); font-size: 1rem; line-height: 1; transition: color .15s, transform .15s; z-index: 1; }
+  .ag-fav-btn:hover { color: #fbbf24; transform: scale(1.2); }
+  .ag-type-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 5px; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 5px; opacity: .9; }
+  .ag-session-global { background: linear-gradient(90deg, rgba(80,70,229,.08), rgba(0,168,126,.05)); border: 1px solid rgba(80,70,229,.25) !important; }
+  .ag-session-global::before { background: var(--accent); }
+
+  /* ─── Personal View ─────────────────────────────────────────── */
+  .ag-personal-view { padding-top: 20px; }
+  .ag-personal-empty { text-align: center; padding: 80px 24px; color: var(--muted); }
+  .ag-personal-empty .icon { font-size: 3rem; margin-bottom: 12px; opacity: .35; }
+  .ag-personal-group { margin-bottom: 32px; }
+  .ag-personal-group-label { font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .ag-personal-list { display: flex; flex-direction: column; gap: 8px; }
+  .ag-personal-card { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; transition: border-color .15s; cursor: pointer; }
+  .ag-personal-card:hover { border-color: var(--accent); }
+  .ag-personal-card-time { font-size: .8rem; font-weight: 700; color: var(--muted); white-space: nowrap; min-width: 88px; padding-top: 2px; }
+  .ag-personal-card-body { flex: 1; }
+  .ag-personal-card-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .ag-personal-card-meta { font-size: .82rem; color: var(--muted); }
+  .ag-personal-card-remove { color: var(--muted); font-size: .8rem; flex-shrink: 0; padding: 2px; border-radius: 4px; transition: color .15s; }
+  .ag-personal-card-remove:hover { color: var(--danger); }
+
+  /* ─── Session Modal ─────────────────────────────────────────── */
+  .ag-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .ag-modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .ag-modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow); transform: translateY(16px); transition: transform .2s; }
+  .ag-modal-backdrop.open .ag-modal { transform: translateY(0); }
+  .ag-modal-header { display: flex; gap: 18px; align-items: flex-start; padding: 28px 28px 20px; border-bottom: 1px solid var(--border); }
+  .ag-modal-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--surface2); border: 2px solid var(--border); }
+  .ag-modal-name { font-size: 1.25rem; font-weight: 800; margin-bottom: 2px; }
+  .ag-modal-title { font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+  .ag-modal-company { font-size: .8rem; color: var(--accent2); font-weight: 600; }
+  .ag-modal-close { margin-left: auto; color: var(--muted); font-size: 1.2rem; flex-shrink: 0; padding: 4px; border-radius: 6px; transition: color .15s; }
+  .ag-modal-close:hover { color: var(--text); }
+  .ag-modal-body { padding: 20px 28px 28px; }
+  .ag-modal-bio { font-size: .92rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+  .ag-modal-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ag-modal-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: .78rem; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); transition: all .15s; }
+  .ag-modal-link:hover { border-color: var(--accent); color: var(--text); }
+  .ag-session-modal-header { padding: 24px 28px 16px; border-bottom: 1px solid var(--border); }
+  .ag-session-modal-track { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 6px; }
+  .ag-session-modal-title { font-size: 1.3rem; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+  .ag-session-modal-meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: .85rem; color: var(--muted); }
+  .ag-session-modal-meta span { display: flex; align-items: center; gap: 5px; }
+  .ag-session-modal-body { padding: 20px 28px; }
+  .ag-session-modal-desc { font-size: .92rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+  .ag-session-modal-speakers-label { font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .ag-session-modal-speaker { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--radius); background: var(--surface2); margin-bottom: 6px; cursor: pointer; border: 1px solid transparent; transition: border-color .15s; }
+  .ag-session-modal-speaker:hover { border-color: var(--accent); }
+  .ag-session-modal-speaker-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface); border: 1.5px solid var(--border); flex-shrink: 0; }
+  .ag-session-modal-speaker-name { font-size: .88rem; font-weight: 700; }
+  .ag-session-modal-speaker-role { font-size: .72rem; color: var(--muted); }
+  .ag-session-modal-footer { display: flex; gap: 10px; padding: 0 28px 24px; flex-wrap: wrap; }
+  .ag-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--radius); font-size: .82rem; font-weight: 700; transition: all .15s; cursor: pointer; text-decoration: none; border: none; }
+  .ag-btn-primary { background: var(--accent); color: #fff; }
+  .ag-btn-primary:hover { background: #5850e0; }
+  .ag-btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .ag-btn-ghost:hover { border-color: var(--accent); }
+  .ag-btn-danger { background: rgba(255,95,126,.12); color: var(--danger); border: 1px solid rgba(255,95,126,.3); }
+  .ag-btn-danger:hover { background: rgba(255,95,126,.2); }
+
+  /* ─── Mobile List ───────────────────────────────────────────── */
+  .ag-mobile-list { display: none; }
+  .ag-mobile-group { margin-bottom: 28px; }
+  .ag-mobile-group-label { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 10px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .ag-mobile-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, box-shadow .15s; position: relative; }
+  .ag-mobile-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .ag-mobile-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .ag-mobile-card-time { font-size: .78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .ag-mobile-card-title { font-size: 1rem; font-weight: 700; line-height: 1.35; margin: 5px 0; color: var(--text); flex: 1; }
+  .ag-mobile-card-meta { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .ag-mobile-fav-btn { color: var(--border); font-size: 1.1rem; flex-shrink: 0; transition: color .15s; }
+  .ag-mobile-fav-btn.favorited { color: #f59e0b; }
+
+  /* ─── Auth Prompt Tooltip (anonymous users trying to save favourites) ─── */
+  .ag-auth-tooltip {
+    position: fixed; z-index: 9999;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 12px 14px;
+    width: 220px;
+    font-size: .85rem;
+    animation: agAuthFadeIn .15s ease-out;
+  }
+  @keyframes agAuthFadeIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform:none; } }
+  .ag-auth-tooltip-msg { margin-bottom: 10px; line-height: 1.35; }
+  .ag-auth-tooltip-actions { display: flex; gap: 8px; }
+  .ag-auth-tooltip-actions a {
+    flex: 1; text-align: center;
+    padding: 6px 10px; border-radius: 6px;
+    font-size: .8rem; font-weight: 600;
+    text-decoration: none;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+    transition: background .15s, color .15s;
+  }
+  .ag-auth-tooltip-actions a:first-child { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ag-auth-tooltip-actions a:hover { opacity: .88; }
+
+  /* CTA buttons inside the My Agenda empty state when logged out */
+  .ag-auth-cta {
+    display: inline-block; padding: 8px 16px; border-radius: 6px;
+    font-size: .9rem; font-weight: 600; text-decoration: none;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+    transition: opacity .15s;
+  }
+  .ag-auth-cta-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ag-auth-cta:hover { opacity: .88; }
+  .ag-mobile-card-track { font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; }
+  .ag-mobile-card-global { background: linear-gradient(90deg, rgba(80,70,229,.06), rgba(0,168,126,.04)); border-color: rgba(80,70,229,.22) !important; }
+
+  /* ─── Empty state ───────────────────────────────────────────── */
+  .ag-empty { text-align: center; padding: 80px 24px; color: var(--muted); }
+  .ag-empty p { font-size: 1rem; }
+
+  /* ─── Scrollbar ─────────────────────────────────────────────── */
+  .ag-wrap ::-webkit-scrollbar { width: 6px; height: 6px; }
+  .ag-wrap ::-webkit-scrollbar-track { background: transparent; }
+  .ag-wrap ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ─── Responsive ────────────────────────────────────────────── */
+  @media (max-width: 720px) {
+    .ag-hero { height: 220px; }
+    .ag-hero-overlay { padding: 20px; }
+    .ag-hero-title { font-size: 1.6rem; }
+    .ag-shell { padding: 0 14px 60px; }
+    .ag-toolbar { gap: 10px; }
+    .ag-day-tabs, .ag-view-toggle { width: 100%; }
+    .ag-day-tab, .ag-view-btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: .82rem; }
+    .ag-grid-wrapper { display: none; }
+    .ag-mobile-list { display: block; margin-top: 20px; }
+  }
+</style>
+
+<div class="agenda-wrap">
+
+  <!-- ═══ HERO ═══ -->
+  <div class="ag-hero">
+    <img class="ag-hero-img" id="ag-hero-img" src="" alt="Conference">
+    <div class="ag-hero-overlay">
+      <div class="ag-hero-badge">
+        <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#fff"/></svg>
+        Live Event
+      </div>
+      <div class="ag-hero-title" id="ag-hero-title">Agenda</div>
+      <div class="ag-hero-meta">
+        <span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="ag-hero-dates"></span>
+        </span>
+        <span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="ag-hero-location"></span>
+        </span>
+        <span id="ag-hero-tz-wrap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="ag-hero-tz"></span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SHELL ═══ -->
+  <div class="ag-shell">
+
+    <!-- Toolbar -->
+    <div class="ag-toolbar">
+      <div class="ag-day-tabs" id="ag-day-tabs"></div>
+      <div class="ag-view-toggle">
+        <button class="ag-view-btn active" id="ag-btn-schedule" onclick="agSetView('schedule')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Schedule
+        </button>
+        <button class="ag-view-btn" id="ag-btn-personal" onclick="agSetView('personal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          My Agenda
+          <span id="ag-fav-count-badge" style="display:none; background:var(--accent); color:#fff; border-radius:10px; padding:1px 6px; font-size:.65rem;"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="ag-filter-bar" id="ag-filter-bar"></div>
+
+    <!-- Stats -->
+    <div class="ag-stats-row" id="ag-stats-row">
+      <span><strong id="ag-stat-sessions">0</strong> sessions</span>
+      <span><strong id="ag-stat-speakers">0</strong> speakers</span>
+      <span><strong id="ag-stat-rooms">0</strong> rooms</span>
+    </div>
+
+    <!-- Schedule View -->
+    <div id="ag-schedule-view">
+      <div class="ag-grid-wrapper" id="ag-grid-wrapper"></div>
+      <div class="ag-mobile-list" id="ag-mobile-list"></div>
+    </div>
+
+    <!-- Personal Agenda View -->
+    <div id="ag-personal-view" style="display:none;">
+      <div class="ag-personal-view" id="ag-personal-container"></div>
+    </div>
+
+  </div><!-- /.ag-shell -->
+</div><!-- /.agenda-wrap -->
+
+<!-- ═══ SESSION MODAL ═══ -->
+<div class="ag-modal-backdrop" id="ag-session-backdrop" onclick="agCloseSession(event)">
+  <div class="ag-modal" id="ag-session-modal">
+    <div class="ag-session-modal-header" id="ag-session-modal-header"></div>
+    <div class="ag-session-modal-body"   id="ag-session-modal-body"></div>
+    <div class="ag-session-modal-footer" id="ag-session-modal-footer"></div>
+  </div>
+</div>
+
+<!-- ═══ SPEAKER MODAL ═══ -->
+<div class="ag-modal-backdrop" id="ag-speaker-backdrop" onclick="agCloseSpeaker(event)">
+  <div class="ag-modal" id="ag-speaker-modal">
+    <div class="ag-modal-header" id="ag-speaker-modal-header"></div>
+    <div class="ag-modal-body"   id="ag-speaker-modal-body"></div>
+  </div>
+</div>
+
+{%- comment -%} Hidden StoreConnect `account` form — the favourites save path. The JS
+     sets `agenda_favorites` then submits this (debounced) via fetch; it posts to the
+     `accounts/profiles update` action which runs controllers/accounts/profiles/update →
+     writes Contact.AgendaFavorites__c. Existing contact fields are pre-filled so a save
+     never blanks the profile; `commit` and the CSRF token come from the form helper. {%- endcomment -%}
+{%- if current_customer -%}
+<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+  {%- form "account" %}
+    {%- assign f = form.fields["email"] %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+    {%- assign f = form.fields["firstname"] %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+    {%- assign f = form.fields["lastname"] %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+    {%- assign f = form.fields["phone"] %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+    <input type="hidden" name="agenda_favorites" value="" data-agenda-favorites-field>
+    <input type="hidden" name="commit" value="Update">
+  {%- endform %}
+</div>
+{%- endif -%}
+
+<!-- Auth state + URLs for client-side gating of write actions (favourites, My Agenda) -->
+<script>
+  window.AG_IS_LOGGED_IN = {%- if current_customer %}true{%- else %}false{%- endif %};
+  window.AG_LOGIN_URL    = {{ current_store.login_path | default: "/auth/sign_in" | json }};
+  window.AG_REGISTER_URL = "/accounts/register";
+</script>
+
+<!-- Raw data from Salesforce (via StoreConnect Liquid).
+     Drops can't be serialized via `| json` (returns {"record":{}}), so we manually
+     emit each record with a `.data` wrapper using PascalCase keys to match the
+     existing JS shape. Field names are flat-lowercase + `__c` on the Liquid drop;
+     mapped to PascalCase Salesforce API names in the JSON. -->
+<script>
+var AG_RAW = {
+  // Namespacing key for localStorage only (SC customer UUID, NOT the SF Contact ID).
+  customerKey: {%- if current_customer -%}{{ current_customer.id | json }}{%- else -%}null{%- endif -%},
+
+  event: {%- if _evt -%}{
+    "id":   {{ _evt.sfid | default: "" | json }},
+    "name": {{ _evt.name | default: "" | json }},
+    "data": {
+      "Id":                {{ _evt.sfid | default: "" | json }},
+      "Name":              {{ _evt.name | default: "" | json }},
+      "StartDate__c":      {{ _evt.startdate__c | default: "" | json }},
+      "EndDate__c":        {{ _evt.enddate__c | default: "" | json }},
+      "Location__c":       {{ _evt.location__c | default: "" | json }},
+      "BannerImageUrl__c": {{ _evt.bannerimageurl__c | default: "" | json }},
+      "TimeZone__c":       {{ _evt.timezone__c | default: "" | json }},
+      "IsActive__c":       {{ _evt.isactive__c | default: false | json }}
+    }
+  }{%- else -%}null{%- endif -%},
+
+  locations: [
+  {%- for l in _locations -%}
+    {
+      "id":   {{ l.sfid | default: "" | json }},
+      "name": {{ l.name | default: "" | json }},
+      "data": {
+        "Id":                 {{ l.sfid | default: "" | json }},
+        "Name":               {{ l.name | default: "" | json }},
+        "Capacity__c":        {{ l.capacity__c | default: 0 | json }},
+        "SortOrder__c":       {{ l.sortorder__c | default: 0 | json }},
+        "IsVirtual__c":       {{ l.isvirtual__c | default: false | json }},
+        "FloorOrBuilding__c": {{ l.floororbuilding__c | default: "" | json }},
+        "StreamUrl__c":       {{ l.streamurl__c | default: "" | json }}
+      }
+    }{%- unless forloop.last -%},{%- endunless -%}
+  {%- endfor -%}
+  ],
+
+  speakers: [
+  {%- for s in _speakers -%}
+    {
+      "id":   {{ s.sfid | default: "" | json }},
+      "name": {{ s.name | default: "" | json }},
+      "data": {
+        "Id":               {{ s.sfid | default: "" | json }},
+        "Name":             {{ s.name | default: "" | json }},
+        "Title__c":         {{ s.title__c | default: "" | json }},
+        "Company__c":       {{ s.company__c | default: "" | json }},
+        "Bio__c":           {{ s.bio__c | default: "" | json }},
+        "PhotoUrl__c":      {{ s.photourl__c | default: "" | json }},
+        "LinkedInUrl__c":   {{ s.linkedinurl__c | default: "" | json }},
+        "TwitterHandle__c": {{ s.twitterhandle__c | default: "" | json }}
+      }
+    }{%- unless forloop.last -%},{%- endunless -%}
+  {%- endfor -%}
+  ],
+
+  sessions: [
+  {%- for s in _sessions -%}
+    {
+      "id":   {{ s.sfid | default: "" | json }},
+      "name": {{ s.name | default: "" | json }},
+      "data": {
+        "Id":                {{ s.sfid | default: "" | json }},
+        "Name":              {{ s.name | default: "" | json }},
+        "Title__c":          {{ s.title__c | default: "" | json }},
+        "StartDateTime__c":  {{ s.startdatetime__c | default: "" | json }},
+        "EndDateTime__c":    {{ s.enddatetime__c | default: "" | json }},
+        "AgendaEvent__c":    {{ s.agendaevent__c | default: "" | json }},
+        "AgendaLocation__c": {{ s.agendalocation__c | default: "" | json }},
+        "TrackName__c":      {{ s.trackname__c | default: "" | json }},
+        "TrackColor__c":     {{ s.trackcolor__c | default: "" | json }},
+        "SessionType__c":    {{ s.sessiontype__c | default: "" | json }},
+        "Description__c":    {{ s.description__c | default: "" | json }},
+        "Capacity__c":       {{ s.capacity__c | default: 0 | json }},
+        "IsPublished__c":    {{ s.ispublished__c | default: false | json }},
+        "SlidesUrl__c":      {{ s.slidesurl__c | default: "" | json }},
+        "VideoUrl__c":       {{ s.videourl__c | default: "" | json }}
+      }
+    }{%- unless forloop.last -%},{%- endunless -%}
+  {%- endfor -%}
+  ],
+
+  sessionSpeakers: [
+  {%- for ss in _session_speakers -%}
+    {
+      "id":   {{ ss.sfid | default: "" | json }},
+      "data": {
+        "Id":               {{ ss.sfid | default: "" | json }},
+        "AgendaSession__c": {{ ss.agendasession__c | default: "" | json }},
+        "AgendaSpeaker__c": {{ ss.agendaspeaker__c | default: "" | json }},
+        "Role__c":          {{ ss.role__c | default: "" | json }},
+        "SortOrder__c":     {{ ss.sortorder__c | default: 0 | json }}
+      }
+    }{%- unless forloop.last -%},{%- endunless -%}
+  {%- endfor -%}
+  ],
+
+  // Saved favourites = JSON array of AgendaSession__c IDs from Contact.AgendaFavorites__c.
+  savedFavs: {{ _saved_favs_json | json }}
+};
+</script>
+
+<script>
+(function() {
+'use strict';
+
+// ─── PREPROCESS SF DATA INTO PROTOTYPE FORMAT ──────────────────────────────
+
+var EVENT, LOCATIONS, SPEAKERS, SESSIONS_BY_DAY, DAY_DATES, DAY_LABELS;
+var favorites;
+var FAVS_KEY = 'kd_agenda_favs_' + (AG_RAW.customerKey || 'anon');
+
+function d(obj, field) {
+  // Safe accessor for SC data fields
+  return obj && obj.data ? obj.data[field] : undefined;
+}
+
+function fmtTime(hhmm) {
+  if (!hhmm) return '';
+  var parts = hhmm.split(':').map(Number);
+  var h = parts[0], m = parts[1];
+  var ampm = h < 12 ? 'AM' : 'PM';
+  var h12 = h % 12 || 12;
+  return h12 + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+}
+
+function toHHMM(dtStr, tz) {
+  if (!dtStr) return '00:00';
+  var dt = new Date(dtStr);
+  if (tz) {
+    // "en-GB" gives 24-hour "HH:MM:SS" in the target timezone
+    return dt.toLocaleTimeString('en-GB', {
+      timeZone: tz, hour12: false, hour: '2-digit', minute: '2-digit'
+    }).slice(0, 5);
+  }
+  return String(dt.getUTCHours()).padStart(2,'0') + ':' + String(dt.getUTCMinutes()).padStart(2,'0');
+}
+
+function toDateKey(dtStr, tz) {
+  if (!dtStr) return '1970-01-01';
+  var dt = new Date(dtStr);
+  if (tz) {
+    // "en-CA" gives ISO-style "YYYY-MM-DD" in the target timezone
+    var parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(dt);
+    var y = parts.find(function(p){return p.type==='year';}).value;
+    var m = parts.find(function(p){return p.type==='month';}).value;
+    var d = parts.find(function(p){return p.type==='day';}).value;
+    return y + '-' + m + '-' + d;
+  }
+  return dt.toISOString().slice(0, 10);
+}
+
+function timeToMinutes(hhmm) {
+  if (!hhmm) return 0;
+  var parts = hhmm.split(':').map(Number);
+  return parts[0] * 60 + parts[1];
+}
+
+function trackStyle(color) {
+  if (!color) return '';
+  var hex = color.replace('#', '');
+  var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+  return 'background:rgba(' + r + ',' + g + ',' + b + ',.12);border-color:rgba(' + r + ',' + g + ',' + b + ',.25);';
+}
+
+function initials(name) {
+  return (name || '').split(' ').map(function(w){ return w[0]; }).join('').slice(0,2).toUpperCase();
+}
+
+function preprocessData() {
+  var raw = AG_RAW;
+
+  // ── Event ──
+  var evt = raw.event || {};
+  EVENT = {
+    name:         evt.name || 'Agenda',
+    startDate:    d(evt, 'StartDate__c'),
+    endDate:      d(evt, 'EndDate__c'),
+    // Daily session window is OPT-IN: only filter when the event defines explicit
+    // bounds. Empty = show all sessions (no hardcoded 9–5, which silently culled
+    // early-morning / evening sessions when these fields were unset).
+    startTime:    d(evt, 'StartTime__c') || '',
+    endTime:      d(evt, 'EndTime__c') || '',
+    location:     d(evt, 'Location__c') || '',
+    bannerImageUrl: d(evt, 'BannerImageUrl__c') || '',
+    timeZone:     d(evt, 'TimeZone__c') || ''
+  };
+
+  // ── Locations ──
+  LOCATIONS = (raw.locations || []).map(function(l) {
+    return {
+      id:             d(l, 'Id') || l.id,
+      name:           l.name || '',
+      capacity:       d(l, 'Capacity__c'),
+      sortOrder:      d(l, 'SortOrder__c') || 0,
+      isVirtual:      d(l, 'IsVirtual__c') || false,
+      floorOrBuilding:d(l, 'FloorOrBuilding__c') || '',
+      streamUrl:      d(l, 'StreamUrl__c') || ''
+    };
+  }).sort(function(a,b){ return a.sortOrder - b.sortOrder; });
+
+  // ── Speakers ──
+  SPEAKERS = (raw.speakers || []).map(function(s) {
+    return {
+      id:            d(s, 'Id') || s.id,
+      name:          s.name || '',
+      title:         d(s, 'Title__c') || '',
+      company:       d(s, 'Company__c') || '',
+      bio:           d(s, 'Bio__c') || '',
+      photoUrl:      d(s, 'PhotoUrl__c') || '',
+      linkedInUrl:   d(s, 'LinkedInUrl__c') || '',
+      twitterHandle: d(s, 'TwitterHandle__c') || '',
+      website:       d(s, 'Website__c') || ''
+    };
+  });
+
+  // ── Speaker index (by SF Id) ──
+  var speakerById = {};
+  SPEAKERS.forEach(function(s){ speakerById[s.id] = s; });
+
+  // ── Build speakers-by-session map ──
+  var speakersBySession = {};
+  (raw.sessionSpeakers || []).forEach(function(ss) {
+    var sid = d(ss, 'AgendaSession__c');
+    var spid = d(ss, 'AgendaSpeaker__c');
+    if (!sid || !spid) return;
+    if (!speakersBySession[sid]) speakersBySession[sid] = [];
+    speakersBySession[sid].push({
+      speakerId: spid,
+      role:      d(ss, 'Role__c') || '',
+      sortOrder: d(ss, 'SortOrder__c') || 0
+    });
+  });
+
+  // ── Group sessions by day ──
+  var dayMap = {};
+  var sortedSessions = (raw.sessions || []).slice().sort(function(a, b) {
+    return new Date(d(a,'StartDateTime__c')) - new Date(d(b,'StartDateTime__c'));
+  });
+
+  var tz = EVENT.timeZone || '';
+  sortedSessions.forEach(function(s) {
+    var sfId    = d(s, 'Id') || s.id;
+    // Skip blank/ghost records. StoreConnect's query-cache lags on deletes, so a
+    // recently-removed session can still arrive here with empty Title/Name — it would
+    // otherwise render as a titleless "Breakout" card (default type badge) on a phantom day.
+    if (!(d(s, 'Title__c') || s.name)) return;
+    var startDt = d(s, 'StartDateTime__c');
+    var endDt   = d(s, 'EndDateTime__c');
+    var dateKey = toDateKey(startDt, tz);
+    var startHHMM = toHHMM(startDt, tz);
+    var endHHMM   = toHHMM(endDt, tz);
+
+    // Universal daily bounds: hide sessions fully before StartTime__c or fully
+    // after EndTime__c on every day. Straddling sessions stay visible, and the
+    // time grid naturally expands to fit them.
+    if (EVENT.startTime && timeToMinutes(endHHMM)   <= timeToMinutes(EVENT.startTime)) return;
+    if (EVENT.endTime   && timeToMinutes(startHHMM) >= timeToMinutes(EVENT.endTime))   return;
+
+    if (!dayMap[dateKey]) dayMap[dateKey] = [];
+    dayMap[dateKey].push({
+      id:          sfId,
+      name:        s.name || '',
+      title:       d(s, 'Title__c') || s.name || '',
+      sessionType: d(s, 'SessionType__c') || 'Breakout',
+      trackName:   d(s, 'TrackName__c') || null,
+      trackColor:  d(s, 'TrackColor__c') || null,
+      locationId:  d(s, 'AgendaLocation__c') || null,
+      startTime:   startHHMM,
+      endTime:     endHHMM,
+      description: d(s, 'Description__c') || '',
+      capacity:    d(s, 'Capacity__c') || null,
+      isPublished: d(s, 'IsPublished__c') || false,
+      speakers:    (speakersBySession[sfId] || []).sort(function(a,b){ return a.sortOrder - b.sortOrder; }),
+      slidesUrl:   d(s, 'SlidesUrl__c') || null,
+      videoUrl:    d(s, 'VideoUrl__c') || null
+    });
+  });
+
+  SESSIONS_BY_DAY = Object.values(dayMap);
+  DAY_DATES  = Object.keys(dayMap);
+  DAY_LABELS = DAY_DATES.map(function(dateStr) {
+    var dt = new Date(dateStr + 'T00:00:00');
+    return dt.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+  });
+
+  // ── Favorites: merge Salesforce-saved selection + localStorage ──
+  // savedFavs (from Contact.AgendaFavorites__c) is the cross-device source of truth;
+  // localStorage covers offline/anonymous and pre-sync toggles.
+  // savedFavs arrives as a STRING (emitted via `| json`); StoreConnect HTML-encodes the
+  // stored quotes, so decode &quot; then parse defensively — never let it throw.
+  var stored = JSON.parse(localStorage.getItem(FAVS_KEY) || '[]');
+  var sfFavs = [];
+  try {
+    var rawSaved = String(raw.savedFavs || '[]').replace(/&quot;/g, '"').replace(/&#34;/g, '"');
+    var parsed = JSON.parse(rawSaved);
+    if (Array.isArray(parsed)) sfFavs = parsed.filter(Boolean);
+  } catch (e) { sfFavs = []; }
+  favorites = new Set(stored.concat(sfFavs));
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function getSpeaker(id) { return SPEAKERS.find(function(s){ return s.id === id; }); }
+function getLocation(id) { return LOCATIONS.find(function(l){ return l.id === id; }); }
+
+function saveFavorites() {
+  var arr = Array.from(favorites);
+  localStorage.setItem(FAVS_KEY, JSON.stringify(arr));
+  persistFavoritesToSF(arr);
+}
+
+// Persist the full selection to Salesforce (Contact.AgendaFavorites__c) for logged-in
+// attendees. Debounced so a burst of toggles coalesces into a single write (one trigger
+// run). Fire-and-forget: the localStorage copy already gives instant UI feedback.
+var _agSaveTimer = null;
+function persistFavoritesToSF(arr) {
+  if (!window.AG_IS_LOGGED_IN) return;
+  // `update current_customer` only commits inside a controller action, so we save by
+  // submitting StoreConnect's hidden `account` form (CSRF token + contact fields incl.)
+  // to the profile-update action; controllers/accounts/profiles/update writes the field.
+  var field = document.querySelector('[data-agenda-favorites-field]');
+  var formEl = field && field.closest('form');
+  if (!field || !formEl) return;
+  if (_agSaveTimer) clearTimeout(_agSaveTimer);
+  _agSaveTimer = setTimeout(function() {
+    field.value = JSON.stringify(arr);
+    fetch(formEl.action, {
+      method: (formEl.getAttribute('method') || 'post').toUpperCase(),
+      body: new FormData(formEl),
+      credentials: 'same-origin',
+      redirect: 'manual' // ignore the action's redirect to /account — fire-and-forget
+    }).catch(function() { /* transient — localStorage still holds the change */ });
+  }, 600);
+}
+
+// ─── HERO ─────────────────────────────────────────────────────────────────────
+function initHero() {
+  var titleEl = document.getElementById('ag-hero-title');
+  var datesEl = document.getElementById('ag-hero-dates');
+  var locEl   = document.getElementById('ag-hero-location');
+  var tzEl    = document.getElementById('ag-hero-tz');
+  var tzWrap  = document.getElementById('ag-hero-tz-wrap');
+  var imgEl   = document.getElementById('ag-hero-img');
+
+  if (titleEl) titleEl.textContent = EVENT.name;
+  if (locEl)   locEl.textContent   = EVENT.location;
+
+  if (datesEl && EVENT.startDate && EVENT.endDate) {
+    var s = new Date(EVENT.startDate), e = new Date(EVENT.endDate);
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    if (s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear()) {
+      datesEl.textContent = months[s.getUTCMonth()] + ' ' + s.getUTCDate() + '–' + e.getUTCDate() + ', ' + s.getUTCFullYear();
+    } else {
+      datesEl.textContent = months[s.getUTCMonth()] + ' ' + s.getUTCDate() + ' – ' + months[e.getUTCMonth()] + ' ' + e.getUTCDate() + ', ' + e.getUTCFullYear();
+    }
+  }
+
+  if (EVENT.timeZone && tzEl) {
+    tzEl.textContent = EVENT.timeZone;
+  } else if (tzWrap) {
+    tzWrap.style.display = 'none';
+  }
+
+  if (imgEl && EVENT.bannerImageUrl) {
+    imgEl.src = EVENT.bannerImageUrl;
+    imgEl.style.display = '';
+  } else if (imgEl) {
+    imgEl.style.display = 'none';
+  }
+}
+
+// ─── DAY TABS ─────────────────────────────────────────────────────────────────
+function buildDayTabs() {
+  var tabsEl = document.getElementById('ag-day-tabs');
+  if (!tabsEl) return;
+  tabsEl.innerHTML = '';
+  DAY_DATES.forEach(function(dateStr, i) {
+    var dt  = new Date(dateStr + 'T00:00:00');
+    var lbl = dt.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+    var btn = document.createElement('button');
+    btn.className = 'ag-day-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = lbl;
+    btn.addEventListener('click', (function(idx){ return function(){ agSetDay(idx, this); }; }(i)));
+    tabsEl.appendChild(btn);
+  });
+}
+
+// ─── FILTER BAR ───────────────────────────────────────────────────────────────
+function buildTrackFilters() {
+  if (SESSIONS_BY_DAY.length === 0) return;
+  var sessions = SESSIONS_BY_DAY[currentDay] || [];
+  var tracks = {};
+  sessions.forEach(function(s) {
+    if (s.trackName && s.trackColor) tracks[s.trackName] = s.trackColor;
+  });
+
+  var bar = document.getElementById('ag-filter-bar');
+  bar.innerHTML = '<span class="ag-filter-label">Track</span>' +
+    '<button class="ag-chip ag-chip-all' + (currentTrack === 'all' ? ' active' : '') +
+    '" data-track="all" onclick="agFilterTrack(\'all\',this)">All Sessions</button>';
+
+  Object.keys(tracks).forEach(function(name) {
+    var color = tracks[name];
+    var hex = color.replace('#','');
+    var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+    var btn = document.createElement('button');
+    btn.className = 'ag-chip' + (currentTrack === name ? ' active' : '');
+    btn.dataset.track = name;
+    btn.onclick = function(){ agFilterTrack(name, this); };
+    if (currentTrack === name) {
+      btn.style.cssText = 'background:rgba(' + r + ',' + g + ',' + b + ',.2);border-color:' + color + ';color:' + color + ';';
+    }
+    btn.innerHTML = '<span class="dot" style="background:' + color + '"></span>' + name;
+    bar.appendChild(btn);
+  });
+}
+
+function agFilterTrack(track, btn) {
+  currentTrack = track;
+  document.querySelectorAll('.ag-chip').forEach(function(c){ c.classList.remove('active'); c.removeAttribute('style'); });
+  btn.classList.add('active');
+  if (track !== 'all') {
+    var sessions = SESSIONS_BY_DAY[currentDay] || [];
+    var s = sessions.find(function(x){ return x.trackName === track; });
+    if (s && s.trackColor) {
+      var hex = s.trackColor.replace('#','');
+      var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+      btn.style.cssText = 'background:rgba('+r+','+g+','+b+',.2);border-color:'+s.trackColor+';color:'+s.trackColor+';';
+    }
+  }
+  renderGrid();
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  if (SESSIONS_BY_DAY.length === 0) return;
+  var sessions  = SESSIONS_BY_DAY[currentDay] || [];
+  var spkIds = new Set(), locIds = new Set();
+  sessions.forEach(function(s) {
+    s.speakers.forEach(function(sp){ spkIds.add(sp.speakerId); });
+    if (s.locationId) locIds.add(s.locationId);
+  });
+  document.getElementById('ag-stat-sessions').textContent = sessions.length;
+  document.getElementById('ag-stat-speakers').textContent = spkIds.size;
+  document.getElementById('ag-stat-rooms').textContent    = locIds.size;
+}
+
+// ─── GRID RENDER ──────────────────────────────────────────────────────────────
+function renderGrid() {
+  if (SESSIONS_BY_DAY.length === 0) {
+    document.getElementById('ag-grid-wrapper').innerHTML = '<div class="ag-empty"><p>No sessions scheduled yet.</p></div>';
+    return;
+  }
+  var sessions = SESSIONS_BY_DAY[currentDay] || [];
+  var filtered = sessions.filter(function(s) {
+    return currentTrack === 'all' || s.trackName === currentTrack || s.sessionType === 'Global' || s.sessionType === 'Networking';
+  });
+
+  var locIds = LOCATIONS.map(function(l){ return l.id; })
+    .filter(function(id){ return filtered.some(function(s){ return s.locationId === id; }); });
+
+  var allMins = filtered.reduce(function(arr, s) {
+    return arr.concat([timeToMinutes(s.startTime), timeToMinutes(s.endTime)]);
+  }, []);
+  if (!allMins.length) {
+    document.getElementById('ag-grid-wrapper').innerHTML = '<div class="ag-empty"><p>No sessions match this filter.</p></div>';
+    renderMobileList();
+    return;
+  }
+
+  // Proportional timeline: snap the visible range to clean half-hours, then position
+  // each card by start time and size it by duration (PX_PER_MIN). 30 min = SLOT_PX.
+  var SLOT_PX = 112, PX = SLOT_PX / 30, MIN_CARD = 80, SPEAKERS_MIN_H = 104;
+  var minTime = Math.floor(Math.min.apply(null, allMins) / 30) * 30;
+  var maxTime = Math.ceil(Math.max.apply(null, allMins) / 30) * 30;
+  var gridH = (maxTime - minTime) * PX;
+  var colVar = '90px repeat(' + locIds.length + ', 1fr)';
+
+  // One absolutely-positioned card, placed by time within its column (or the globals layer).
+  // Content is tiered by available height: the start/end time and Breakout badge are dropped
+  // (position already encodes the time; full detail lives in the modal), the title is clamped
+  // to 2 lines, and speakers only render when the card is tall enough to show them cleanly.
+  function cardHtml(s) {
+    var startM = timeToMinutes(s.startTime), endM = timeToMinutes(s.endTime);
+    var top = (startM - minTime) * PX;
+    var h   = Math.max((endM - startM) * PX, MIN_CARD);
+    var roomy = h >= SPEAKERS_MIN_H;
+    var isFav = favorites.has(s.id);
+    var pos = 'top:' + top + 'px;height:' + h + 'px;';
+    var favBtn = '<button class="ag-fav-btn' + (isFav?' favorited':'') + '" onclick="agToggleFav(event,\'' + s.id + '\')">♥</button>';
+    if (!s.locationId) {
+      // Global / networking (e.g. breaks): keep the type badge — it signals a non-session block.
+      return '<div class="ag-session-card ag-tl-card ag-session-global' + (isFav?' favorited':'') + '" onclick="agOpenSession(\'' + s.id + '\')" style="' + pos + '">' +
+        favBtn +
+        '<div class="ag-type-badge" style="background:rgba(108,99,255,.15);color:var(--accent)">' + s.sessionType + '</div>' +
+        '<div class="ag-card-title">' + s.title + '</div></div>';
+    }
+    // Only show a type badge for non-default types (a plain "Breakout" badge is noise).
+    var badge = (s.sessionType && s.sessionType !== 'Breakout')
+      ? '<div class="ag-type-badge" style="' + (s.trackColor ? 'background:' + s.trackColor + '20;color:' + s.trackColor : 'background:var(--surface2);color:var(--muted)') + '">' + s.sessionType + '</div>'
+      : '';
+    return '<div class="ag-session-card ag-tl-card' + (isFav?' favorited':'') + '" onclick="agOpenSession(\'' + s.id + '\')" style="' + pos + trackStyle(s.trackColor) + '">' +
+      favBtn +
+      (s.trackName ? '<div class="ag-card-track" style="color:' + s.trackColor + '">' + s.trackName + '</div>' : '') +
+      badge +
+      '<div class="ag-card-title" style="padding-right:20px">' + s.title + '</div>' +
+      (roomy ? renderCardSpeakers(s) : '') + '</div>';
+  }
+
+  // Cards are sized by duration (fixed height) with overflow hidden, so a long title on a
+  // short session gets clipped. After layout, measure each card and step the title font-size
+  // down (to a floor) on any card whose content overflows — so 3+ line titles fit instead of
+  // being cut off. Only shrinks cards that actually overflow; normal cards keep the base size.
+  function fitCardTitles() {
+    var cards = document.querySelectorAll('#ag-grid-wrapper .ag-tl-card');
+    cards.forEach(function(card) {
+      var title = card.querySelector('.ag-card-title');
+      if (!title) return;
+      var size = 0.9, FLOOR = 0.66; // rem; 0.9 matches .ag-tl-card .ag-card-title base
+      while (card.scrollHeight > card.clientHeight && size > FLOOR) {
+        size -= 0.05;
+        title.style.fontSize = size.toFixed(2) + 'rem';
+        title.style.lineHeight = '1.25';
+      }
+    });
+  }
+
+  // Header row
+  var html = '<div class="ag-tl-head" style="grid-template-columns:' + colVar + '">';
+  html += '<div class="ag-col-header" style="background:var(--bg);border:none;"></div>';
+  locIds.forEach(function(lid) {
+    var loc = getLocation(lid);
+    if (!loc) return;
+    var capBadge = loc.capacity
+      ? '<div class="cap-badge"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' + loc.capacity.toLocaleString() + '</div>'
+      : '';
+    html += '<div class="ag-col-header">' + loc.name + capBadge + '</div>';
+  });
+  html += '</div>';
+
+  // Body
+  html += '<div class="ag-tl-body" style="grid-template-columns:' + colVar + ';height:' + gridH + 'px">';
+
+  // Half-hour gridlines (behind everything)
+  for (var m = minTime; m <= maxTime; m += 30) {
+    html += '<div class="ag-tl-line" style="top:' + ((m - minTime) * PX) + 'px"></div>';
+  }
+
+  // Time gutter
+  html += '<div class="ag-tl-gutter" style="grid-column:1;grid-row:1">';
+  for (var t = minTime; t <= maxTime; t += 30) {
+    var hh = String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t % 60).padStart(2,'0');
+    html += '<div class="ag-tl-label" style="top:' + ((t - minTime) * PX) + 'px">' + fmtTime(hh) + '</div>';
+  }
+  html += '</div>';
+
+  // One column per location
+  locIds.forEach(function(lid, lIdx) {
+    html += '<div class="ag-tl-col" style="grid-column:' + (lIdx + 2) + ';grid-row:1">';
+    filtered.filter(function(s){ return s.locationId === lid; }).forEach(function(s){ html += cardHtml(s); });
+    html += '</div>';
+  });
+
+  // Global / no-location sessions span all location columns
+  var globals = filtered.filter(function(s){ return !s.locationId; });
+  if (globals.length) {
+    html += '<div class="ag-tl-globals" style="grid-column:2 / -1;grid-row:1">';
+    globals.forEach(function(s){ html += cardHtml(s); });
+    html += '</div>';
+  }
+
+  html += '</div>';
+  document.getElementById('ag-grid-wrapper').innerHTML = html;
+  fitCardTitles();
+  renderMobileList();
+}
+
+function renderCardSpeakers(s) {
+  if (!s.speakers.length) return '';
+  var avatars = s.speakers.slice(0,2).map(function(sp) {
+    var spk = getSpeaker(sp.speakerId);
+    if (!spk) return '';
+    return '<div class="ag-speaker-avatar" title="' + spk.name + '">' +
+      (spk.photoUrl ? '<img src="' + spk.photoUrl + '" alt="' + spk.name + '">' : initials(spk.name)) + '</div>';
+  }).join('');
+  var names = s.speakers.slice(0,2).map(function(sp){ var spk = getSpeaker(sp.speakerId); return spk ? spk.name : ''; }).filter(Boolean).join(', ');
+  var more  = s.speakers.length > 2 ? ' +' + (s.speakers.length - 2) : '';
+  return '<div class="ag-card-speakers">' + avatars + '<span class="ag-speaker-name">' + names + more + '</span></div>';
+}
+
+// ─── MOBILE LIST ──────────────────────────────────────────────────────────────
+function renderMobileList() {
+  if (!SESSIONS_BY_DAY.length) return;
+  var sessions = SESSIONS_BY_DAY[currentDay] || [];
+  var filtered = sessions.filter(function(s) {
+    return currentTrack === 'all' || s.trackName === currentTrack || s.sessionType === 'Global' || s.sessionType === 'Networking';
+  }).sort(function(a,b){ return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
+
+  var groups = {};
+  filtered.forEach(function(s) {
+    var key = s.startTime;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(s);
+  });
+
+  var html = '';
+  Object.keys(groups).forEach(function(time) {
+    html += '<div class="ag-mobile-group"><div class="ag-mobile-group-label">' + fmtTime(time) + '</div>';
+    groups[time].forEach(function(s) {
+      var loc = s.locationId ? getLocation(s.locationId) : null;
+      var isFav = favorites.has(s.id);
+      var isGlobal = !s.locationId;
+      html += '<div class="ag-mobile-card' + (isGlobal?' ag-mobile-card-global':'') + '" onclick="agOpenSession(\'' + s.id + '\')">' +
+        '<div class="ag-mobile-card-top"><div style="flex:1">' +
+        (s.trackName ? '<div class="ag-mobile-card-track" style="color:' + s.trackColor + '">' + s.trackName + ' · ' + s.sessionType + '</div>' :
+          '<div class="ag-mobile-card-track" style="color:var(--accent)">' + s.sessionType + '</div>') +
+        '<div class="ag-mobile-card-title">' + s.title + '</div></div>' +
+        '<button class="ag-mobile-fav-btn' + (isFav?' favorited':'') + '" onclick="agToggleFav(event,\'' + s.id + '\')">♥</button></div>' +
+        '<div class="ag-mobile-card-meta">' + fmtTime(s.startTime) + ' – ' + fmtTime(s.endTime) +
+        (loc ? ' · ' + loc.name : '') +
+        (s.speakers.length ? ' · ' + s.speakers.map(function(sp){ var spk=getSpeaker(sp.speakerId); return spk?spk.name:''; }).filter(Boolean).join(', ') : '') +
+        '</div></div>';
+    });
+    html += '</div>';
+  });
+  document.getElementById('ag-mobile-list').innerHTML = html;
+}
+
+// ─── PERSONAL VIEW ────────────────────────────────────────────────────────────
+function renderPersonal() {
+  var container = document.getElementById('ag-personal-container');
+  if (!window.AG_IS_LOGGED_IN) {
+    container.innerHTML =
+      '<div class="ag-personal-empty"><div class="icon">♥</div>' +
+      '<p>Sign in or register to build and save your personal agenda.</p>' +
+      '<div style="margin-top:16px;display:flex;gap:10px;justify-content:center;">' +
+        '<a href="' + window.AG_LOGIN_URL + '" class="ag-auth-cta ag-auth-cta-primary">Sign in</a>' +
+        '<a href="' + window.AG_REGISTER_URL + '" class="ag-auth-cta">Register</a>' +
+      '</div></div>';
+    return;
+  }
+  if (favorites.size === 0) {
+    container.innerHTML = '<div class="ag-personal-empty"><div class="icon">♥</div><p>No sessions saved yet.<br>Browse the schedule and tap ♥ to build your personal agenda.</p></div>';
+    return;
+  }
+
+  var byDay = SESSIONS_BY_DAY.map(function(daySessions, di) {
+    return {
+      label: DAY_LABELS[di],
+      sessions: daySessions.filter(function(s){ return favorites.has(s.id); })
+        .sort(function(a,b){ return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); })
+    };
+  }).filter(function(g){ return g.sessions.length > 0; });
+
+  if (!byDay.length) {
+    container.innerHTML = '<div class="ag-personal-empty"><div class="icon">♥</div><p>No sessions saved yet.</p></div>';
+    return;
+  }
+
+  container.innerHTML = byDay.map(function(group) {
+    return '<div class="ag-personal-group"><div class="ag-personal-group-label">' + group.label + '</div>' +
+      '<div class="ag-personal-list">' +
+      group.sessions.map(function(s) {
+        var loc = s.locationId ? getLocation(s.locationId) : null;
+        return '<div class="ag-personal-card" onclick="agOpenSession(\'' + s.id + '\')">' +
+          '<div class="ag-personal-card-time">' + fmtTime(s.startTime) + '<br>' + fmtTime(s.endTime) + '</div>' +
+          '<div class="ag-personal-card-body">' +
+          (s.trackName ? '<div style="font-size:.68rem;font-weight:700;color:' + s.trackColor + ';letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px">' + s.trackName + '</div>' : '') +
+          '<div class="ag-personal-card-title">' + s.title + '</div>' +
+          '<div class="ag-personal-card-meta">' + (loc ? loc.name : s.sessionType) +
+          (s.speakers.length ? ' · ' + s.speakers.map(function(sp){ var spk=getSpeaker(sp.speakerId); return spk?spk.name:''; }).filter(Boolean).join(', ') : '') +
+          '</div></div>' +
+          '<button class="ag-personal-card-remove" onclick="agToggleFav(event,\'' + s.id + '\');renderPersonal()" title="Remove">✕</button>' +
+          '</div>';
+      }).join('') + '</div></div>';
+  }).join('');
+}
+
+// ─── AUTH PROMPT (shown when anonymous users try to save favourites) ─────────
+function agShowAuthPrompt(e, msg) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  var existing = document.getElementById('ag-auth-tooltip');
+  if (existing) existing.remove();
+  var tip = document.createElement('div');
+  tip.id = 'ag-auth-tooltip';
+  tip.className = 'ag-auth-tooltip';
+  tip.innerHTML =
+    '<div class="ag-auth-tooltip-msg">' + (msg || 'Sign in to save sessions to your agenda') + '</div>' +
+    '<div class="ag-auth-tooltip-actions">' +
+      '<a href="' + window.AG_LOGIN_URL + '">Sign in</a>' +
+      '<a href="' + window.AG_REGISTER_URL + '">Register</a>' +
+    '</div>';
+  // Anchor near the click point, clamped to viewport.
+  var x = (e && (e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX))) || window.innerWidth / 2;
+  var y = (e && (e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY))) || window.innerHeight / 2;
+  tip.style.left = Math.max(12, Math.min(window.innerWidth - 260, x - 110)) + 'px';
+  tip.style.top  = Math.min(window.innerHeight - 100, y + 14) + 'px';
+  document.body.appendChild(tip);
+  setTimeout(function() {
+    document.addEventListener('click', function dismiss(ev) {
+      if (!tip.contains(ev.target)) { tip.remove(); document.removeEventListener('click', dismiss); }
+    });
+  }, 50);
+  setTimeout(function() { if (tip.parentNode) tip.remove(); }, 6000);
+}
+
+// ─── FAVORITES ────────────────────────────────────────────────────────────────
+function agToggleFav(e, sessionId) {
+  e.stopPropagation();
+  if (!window.AG_IS_LOGGED_IN) return agShowAuthPrompt(e, 'Sign in or register to save this session');
+  if (favorites.has(sessionId)) { favorites.delete(sessionId); } else { favorites.add(sessionId); }
+  saveFavorites();
+  updateFavBadge();
+  renderGrid();
+  if (currentView === 'personal') renderPersonal();
+}
+
+function agToggleFavFromModal(id) {
+  if (!window.AG_IS_LOGGED_IN) return agShowAuthPrompt(null, 'Sign in or register to save this session');
+  var wasFav = favorites.has(id);
+  if (wasFav) { favorites.delete(id); } else { favorites.add(id); }
+  saveFavorites();
+  updateFavBadge();
+  renderGrid();
+  if (currentView === 'personal') renderPersonal();
+  var btn = document.querySelector('#ag-session-modal-footer button:first-child');
+  if (btn) {
+    if (!wasFav) {
+      btn.className = 'ag-btn ag-btn-danger';
+      btn.textContent = '♥ Remove from My Agenda';
+      btn.onclick = function(){ agToggleFavFromModal(id); };
+    } else {
+      btn.className = 'ag-btn ag-btn-primary';
+      btn.textContent = '♥ Add to My Agenda';
+      btn.onclick = function(){ agToggleFavFromModal(id); };
+    }
+  }
+}
+
+function updateFavBadge() {
+  var badge = document.getElementById('ag-fav-count-badge');
+  if (favorites.size > 0) { badge.style.display = 'inline'; badge.textContent = favorites.size; }
+  else { badge.style.display = 'none'; }
+}
+
+// ─── SESSION MODAL ────────────────────────────────────────────────────────────
+function agFindSession(id) {
+  for (var i = 0; i < SESSIONS_BY_DAY.length; i++) {
+    var found = SESSIONS_BY_DAY[i].find(function(s){ return s.id === id; });
+    if (found) return found;
+  }
+}
+
+function agOpenSession(id) {
+  var s = agFindSession(id);
+  if (!s) return;
+  var loc   = s.locationId ? getLocation(s.locationId) : null;
+  var isFav = favorites.has(id);
+
+  document.getElementById('ag-session-modal-header').innerHTML =
+    '<div class="ag-session-modal-track"' + (s.trackColor ? ' style="color:' + s.trackColor + '"' : '') + '>' + (s.trackName || s.sessionType) + '</div>' +
+    '<div class="ag-session-modal-title">' + s.title + '</div>' +
+    '<div class="ag-session-modal-meta">' +
+    '<span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' + fmtTime(s.startTime) + ' – ' + fmtTime(s.endTime) + '</span>' +
+    (loc ? '<span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + loc.name + '</span>' : '') +
+    (s.capacity ? '<span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Capacity: ' + s.capacity.toLocaleString() + '</span>' : '') +
+    '</div>';
+
+  var bodyHtml = '<p class="ag-session-modal-desc">' + s.description + '</p>';
+  if (s.speakers.length) {
+    bodyHtml += '<div class="ag-session-modal-speakers-label">Speakers</div>';
+    s.speakers.slice().sort(function(a,b){ return a.sortOrder - b.sortOrder; }).forEach(function(sp) {
+      var spk = getSpeaker(sp.speakerId);
+      if (!spk) return;
+      bodyHtml += '<div class="ag-session-modal-speaker" onclick="agOpenSpeaker(\'' + spk.id + '\')">' +
+        (spk.photoUrl ? '<img class="ag-session-modal-speaker-avatar" src="' + spk.photoUrl + '" alt="' + spk.name + '">' : '<div class="ag-session-modal-speaker-avatar" style="display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700">' + initials(spk.name) + '</div>') +
+        '<div><div class="ag-session-modal-speaker-name">' + spk.name + '</div>' +
+        '<div class="ag-session-modal-speaker-role">' + sp.role + (spk.title ? ' · ' + spk.title : '') + (spk.company ? ', ' + spk.company : '') + '</div></div></div>';
+    });
+  }
+  document.getElementById('ag-session-modal-body').innerHTML = bodyHtml;
+
+  var footerBtns = ['<button class="ag-btn ag-btn-ghost" onclick="agCloseSession()">Close</button>'];
+  if (isFav) {
+    footerBtns.unshift('<button class="ag-btn ag-btn-danger" onclick="agToggleFavFromModal(\'' + id + '\')">♥ Remove from My Agenda</button>');
+  } else {
+    footerBtns.unshift('<button class="ag-btn ag-btn-primary" onclick="agToggleFavFromModal(\'' + id + '\')">♥ Add to My Agenda</button>');
+  }
+  if (s.slidesUrl) footerBtns.push('<a class="ag-btn ag-btn-ghost" href="' + s.slidesUrl + '" target="_blank">Slides ↗</a>');
+  if (s.videoUrl)  footerBtns.push('<a class="ag-btn ag-btn-ghost" href="' + s.videoUrl + '" target="_blank">Watch ↗</a>');
+  document.getElementById('ag-session-modal-footer').innerHTML = footerBtns.join('');
+
+  document.getElementById('ag-session-backdrop').classList.add('open');
+}
+
+function agCloseSession(e) {
+  if (e && e.target !== document.getElementById('ag-session-backdrop')) return;
+  document.getElementById('ag-session-backdrop').classList.remove('open');
+}
+
+// ─── SPEAKER MODAL ────────────────────────────────────────────────────────────
+function agOpenSpeaker(id) {
+  var spk = getSpeaker(id);
+  if (!spk) return;
+  document.getElementById('ag-speaker-modal-header').innerHTML =
+    (spk.photoUrl ? '<img class="ag-modal-avatar" src="' + spk.photoUrl + '" alt="' + spk.name + '">' :
+      '<div class="ag-modal-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700">' + initials(spk.name) + '</div>') +
+    '<div><div class="ag-modal-name">' + spk.name + '</div>' +
+    '<div class="ag-modal-title">' + spk.title + '</div>' +
+    '<div class="ag-modal-company">' + spk.company + '</div></div>' +
+    '<button class="ag-modal-close" onclick="agCloseSpeaker()">✕</button>';
+
+  var links = '';
+  if (spk.linkedInUrl)    links += '<a class="ag-modal-link" href="' + spk.linkedInUrl + '" target="_blank">in LinkedIn</a>';
+  if (spk.twitterHandle)  links += '<a class="ag-modal-link" href="https://twitter.com/' + spk.twitterHandle + '" target="_blank">𝕏 @' + spk.twitterHandle + '</a>';
+  if (spk.website)        links += '<a class="ag-modal-link" href="' + spk.website + '" target="_blank">↗ Website</a>';
+
+  document.getElementById('ag-speaker-modal-body').innerHTML =
+    (links ? '<div class="ag-modal-links">' + links + '</div>' : '');
+
+  document.getElementById('ag-speaker-backdrop').classList.add('open');
+}
+
+function agCloseSpeaker(e) {
+  if (e && e.target !== document.getElementById('ag-speaker-backdrop')) return;
+  document.getElementById('ag-speaker-backdrop').classList.remove('open');
+}
+
+// ─── DAY / VIEW ───────────────────────────────────────────────────────────────
+var currentDay   = 0;
+var currentTrack = 'all';
+var currentView  = 'schedule';
+
+function agSetDay(idx, btn) {
+  currentDay   = idx;
+  currentTrack = 'all';
+  document.querySelectorAll('.ag-day-tab').forEach(function(t){ t.classList.remove('active'); });
+  btn.classList.add('active');
+  buildTrackFilters();
+  updateStats();
+  renderGrid();
+  if (currentView === 'personal') renderPersonal();
+}
+
+function agSetView(v) {
+  currentView = v;
+  document.getElementById('ag-btn-schedule').classList.toggle('active', v === 'schedule');
+  document.getElementById('ag-btn-personal').classList.toggle('active', v === 'personal');
+  document.getElementById('ag-schedule-view').style.display = v === 'schedule' ? '' : 'none';
+  document.getElementById('ag-personal-view').style.display = v === 'personal'  ? '' : 'none';
+  if (v === 'personal') renderPersonal();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+preprocessData();
+initHero();
+buildDayTabs();
+buildTrackFilters();
+updateStats();
+renderGrid();
+updateFavBadge();
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.getElementById('ag-session-backdrop').classList.remove('open');
+    document.getElementById('ag-speaker-backdrop').classList.remove('open');
+  }
+});
+
+window.agSetView        = agSetView;
+window.agSetDay         = agSetDay;
+window.agFilterTrack    = agFilterTrack;
+window.agOpenSession    = agOpenSession;
+window.agCloseSession   = agCloseSession;
+window.agOpenSpeaker    = agOpenSpeaker;
+window.agCloseSpeaker   = agCloseSpeaker;
+window.agToggleFav      = agToggleFav;
+window.agToggleFavFromModal = agToggleFavFromModal;
+
+})();
+</script>

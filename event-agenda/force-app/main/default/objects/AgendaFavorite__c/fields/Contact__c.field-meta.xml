@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Contact__c</fullName>
+    <label>Contact</label>
+    <description>The conference attendee (Contact) who favorited this session. Used by StoreConnect to persist personal agenda selections per attendee.</description>
+    <inlineHelpText>The attendee who added this session to their personal agenda.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>Contact</referenceTo>
+    <relationshipLabel>Agenda Favorites</relationshipLabel>
+    <relationshipName>AgendaFavorites</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

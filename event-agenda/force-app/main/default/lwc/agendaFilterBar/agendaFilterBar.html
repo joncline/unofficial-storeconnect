@@ -1,0 +1,43 @@
+<template>
+    <div class="filter-bar">
+        <!-- Track chips (horizontal scroll on mobile) -->
+        <div class="chips-scroll" role="group" aria-label="Filter by track">
+            <button
+                class={allChipClass}
+                onclick={handleAllClick}
+                aria-pressed={isAllSelected}
+            >
+                All Sessions
+            </button>
+            <template for:each={trackChips} for:item="chip">
+                <button
+                    key={chip.name}
+                    class={chip.cssClass}
+                    style={chip.style}
+                    data-track={chip.name}
+                    onclick={handleTrackClick}
+                    aria-pressed={chip.isSelected}
+                >
+                    <span class="chip-dot" style={chip.dotStyle}></span>
+                    {chip.name}
+                </button>
+            </template>
+        </div>
+
+        <!-- Show past toggle -->
+        <div class="filter-actions">
+            <label class="past-toggle-label">
+                <span class="past-toggle-text">Show past</span>
+                <button
+                    class={pastToggleClass}
+                    onclick={handleShowPastChange}
+                    aria-pressed={showPastSessions}
+                    role="switch"
+                    aria-label="Toggle past sessions"
+                >
+                    <span class="toggle-thumb"></span>
+                </button>
+            </label>
+        </div>
+    </div>
+</template>

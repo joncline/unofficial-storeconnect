@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Agb LWC Access</label>
+    <description>Grants access to the Agenda Builder Lightning app page. Assign to all users who should be able to navigate to the agenda builder interface. Tab visibility can be added manually once the AgendaBuilder tab is created via Setup.</description>
+    <license>Salesforce</license>
+</PermissionSet>

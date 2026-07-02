@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>User__c</fullName>
+    <label>User</label>
+    <description>The Salesforce user who favorited this session.</description>
+    <inlineHelpText>The attendee who added this session to their personal agenda.</inlineHelpText>
+    <externalId>false</externalId>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Agenda Favorites</relationshipLabel>
+    <relationshipName>AgendaFavorites</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

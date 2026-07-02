@@ -1,0 +1,24 @@
+<template>
+    <nav class="mobile-nav" role="navigation" aria-label="Main navigation">
+        <button class={exploreClass} data-view="explore" onclick={handleNavClick}>
+            <span class="material-symbols-outlined">explore</span>
+            <span class="nav-label">Explore</span>
+        </button>
+        <button class={scheduleClass} data-view="schedule" onclick={handleNavClick}>
+            <span class="material-symbols-outlined">event_note</span>
+            <span class="nav-label">Schedule</span>
+        </button>
+        <button class={myagendaClass} data-view="myagenda" onclick={handleNavClick}>
+            <span class="material-symbols-outlined">bookmark</span>
+            <span class="nav-label">My Agenda</span>
+        </button>
+        <button class={roomsClass} data-view="rooms" onclick={handleNavClick}>
+            <span class="material-symbols-outlined">meeting_room</span>
+            <span class="nav-label">Rooms</span>
+        </button>
+        <button class={profileClass} data-view="profile" onclick={handleNavClick}>
+            <span class="material-symbols-outlined">person</span>
+            <span class="nav-label">Profile</span>
+        </button>
+    </nav>
+</template>

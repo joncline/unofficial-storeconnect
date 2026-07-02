@@ -1,0 +1,153 @@
+:host {
+    display: block;
+    --clr-primary: #2b4bb9;
+    --clr-surface: #faf8ff;
+    --clr-surface-highest: #dae2fd;
+    --clr-on-surface: #131b2e;
+    --clr-on-surface-var: #434655;
+    --clr-on-primary: #ffffff;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --radius-full: 0.75rem;
+}
+
+/* ─── Filter bar container ───────────────────────────────────────────────── */
+.filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--clr-surface);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+@media (max-width: 767px) {
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+        padding: 0.625rem 1rem;
+    }
+}
+
+/* ─── Chips scroll row ───────────────────────────────────────────────────── */
+.chips-scroll {
+    display: flex;
+    gap: 0.375rem;
+    flex: 1;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px; /* prevent clip on focus ring */
+}
+
+.chips-scroll::-webkit-scrollbar { display: none; }
+
+/* ─── Base chip ──────────────────────────────────────────────────────────── */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--radius-full);
+    border: none;
+    background: var(--clr-surface-highest);
+    color: var(--clr-on-surface-var);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, transform 0.1s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.chip:hover  { background: #cdd4f2; }
+.chip:active { transform: scale(0.97); }
+
+/* ─── All chip selected ──────────────────────────────────────────────────── */
+.chip--all.chip--selected {
+    background: var(--clr-primary);
+    color: var(--clr-on-primary);
+}
+
+.chip--all.chip--selected:hover { background: #2442a8; }
+
+/* ─── Track chip selected ────────────────────────────────────────────────── */
+.chip--track.chip--selected {
+    background: var(--clr-primary);
+    color: var(--clr-on-primary);
+}
+
+/* ─── Track color dot ────────────────────────────────────────────────────── */
+.chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+}
+
+/* ─── Filter actions (show past toggle) ─────────────────────────────────── */
+.filter-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+    .filter-actions { margin-left: 0; }
+}
+
+/* ─── Past toggle label ──────────────────────────────────────────────────── */
+.past-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+.past-toggle-text {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--clr-on-surface-var);
+    white-space: nowrap;
+}
+
+/* ─── Toggle switch ──────────────────────────────────────────────────────── */
+.toggle-btn {
+    position: relative;
+    width: 34px;
+    height: 19px;
+    border-radius: 10px;
+    background: #c3c6d7;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+    padding: 0;
+    flex-shrink: 0;
+    display: block;
+}
+
+.toggle-btn--on { background: var(--clr-primary); }
+
+.toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.18);
+    transition: transform 0.2s;
+    pointer-events: none;
+    display: block;
+}
+
+.toggle-btn--on .toggle-thumb { transform: translateX(15px); }

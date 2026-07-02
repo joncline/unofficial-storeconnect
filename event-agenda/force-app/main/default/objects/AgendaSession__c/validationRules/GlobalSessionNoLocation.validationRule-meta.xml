@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>GlobalSessionNoLocation</fullName>
+    <active>true</active>
+    <description>Global sessions must not have a location; all other session types must have one.</description>
+    <errorConditionFormula>IF(ISPICKVAL(SessionType__c, &apos;Global&apos;), NOT(ISBLANK(AgendaLocation__c)), ISBLANK(AgendaLocation__c))</errorConditionFormula>
+    <errorMessage>Global sessions must not have a location assigned. All other session types require a location.</errorMessage>
+</ValidationRule>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSetGroup xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Combined permission set group for event administrators. Grants full CRUD access to all Agenda Builder objects, speaker management, Apex access, and LWC tab visibility.</description>
+    <label>Agb Admin Group</label>
+    <permissionSets>Agb_EventAdmin_Full</permissionSets>
+    <permissionSets>Agb_SpeakerAdmin_Write</permissionSets>
+    <permissionSets>Agb_Apex_Execute</permissionSets>
+    <permissionSets>Agb_LWC_Access</permissionSets>
+    <status>Updated</status>
+</PermissionSetGroup>

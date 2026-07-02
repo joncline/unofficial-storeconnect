@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Title__c</fullName>
+    <label>Title</label>
+    <description>Full session title displayed on the agenda. Use this instead of the standard Name field, which is capped at 80 characters and truncates longer titles.</description>
+    <inlineHelpText>Enter the full session title (up to 255 characters). The agenda displays this field; the Name field is limited to 80 characters.</inlineHelpText>
+    <externalId>false</externalId>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <length>254</length>
+    <unique>false</unique>
+</CustomField>
