@@ -1,0 +1,2167 @@
+// StoreConnect Schema
+// Generated: 2026-07-06
+
+// Standard objects (7):
+// - Account
+// - Contact
+// - Order
+// - OrderItem
+// - Pricebook2
+// - PricebookEntry
+// - Product2
+
+// Custom objects (58):
+// - s_c__Article_Category__c
+// - s_c__Article__c
+// - s_c__Articles_Article_Categories__c
+// - s_c__Cart_Item__c
+// - s_c__Cart__c
+// - s_c__Collection_Point__c
+// - s_c__Content_Block__c
+// - s_c__Content_Blocks_Articles__c
+// - s_c__Content_Blocks_Children__c
+// - s_c__Content_Blocks_Pages__c
+// - s_c__Content_Blocks_Product_Categories__c
+// - s_c__Content_Blocks_Products__c
+// - s_c__Content_Change_Field__c
+// - s_c__Content_Change_Record__c
+// - s_c__Content_Change__c
+// - s_c__Country__c
+// - s_c__Delivery_Window__c
+// - s_c__Form__c
+// - s_c__Locale_Translation__c
+// - s_c__Media__c
+// - s_c__Menu_Item__c
+// - s_c__Menu__c
+// - s_c__Page__c
+// - s_c__Payment_Provider__c
+// - s_c__Payment__c
+// - s_c__Product_Category__c
+// - s_c__Product_Media__c
+// - s_c__Product_Tax__c
+// - s_c__Product_Variant__c
+// - s_c__Products_Product_Categories__c
+// - s_c__Promotion__c
+// - s_c__Related_Article__c
+// - s_c__Related_Page__c
+// - s_c__Route_Mapping__c
+// - s_c__Script_Block__c
+// - s_c__Shipment__c
+// - s_c__Shipping_Rate__c
+// - s_c__Stock_Level__c
+// - s_c__Stock_Location__c
+// - s_c__Store_Variable__c
+// - s_c__Store__c
+// - s_c__Style_Block__c
+// - s_c__Subscription__c
+// - s_c__Tax__c
+// - s_c__Taxonomy__c
+// - s_c__Theme_Asset__c
+// - s_c__Theme_Locale__c
+// - s_c__Theme_Template__c
+// - s_c__Theme_Variable__c
+// - s_c__Theme__c
+// - s_c__Trait_Category__c
+// - s_c__Trait_Type__c
+// - s_c__Trait_Value__c
+// - s_c__Trait__c
+// - s_c__Voucher__c
+// - s_c__Web_Domain__c
+// - s_c__Zone_Country__c
+// - s_c__Zone__c
+
+Table Account {
+  Id varchar(18) [pk]
+  Business_Unit__c varchar(255) [not null, note: 'default People First Method; options [People First Method, People First Academy, People First CRM, DevPod]']
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsCustomerPortal boolean [not null, note: 'default false']
+  IsDeleted boolean [note: 'default false']
+  IsPriorityRecord boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  Name varchar(255) [not null]
+  OwnerId varchar(18) [not null]
+  s_c__Account_Credit_Balance__c decimal(18,2)
+  s_c__Account_Points_Balance__c decimal(18,0)
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Brand__c boolean [not null, note: 'default false']
+  s_c__Credit_Hold__c boolean [not null, note: 'default false']
+  s_c__Display_Name__c varchar(255)
+  s_c__Is_Business__c boolean [not null, note: 'default false']
+  s_c__Is_Location__c boolean [not null, note: 'default false']
+  s_c__Location__c varchar(255)
+  s_c__Location__Latitude__s decimal(9,6)
+  s_c__Location__Longitude__s decimal(9,6)
+  s_c__Location_Address_Source__c varchar(255) [note: 'options [Billing Address, Shipping Address]']
+  s_c__Location_City__c varchar(40)
+  s_c__Location_Country__c varchar(80)
+  s_c__Location_Display_Name__c varchar(255)
+  s_c__Location_Email__c varchar(80)
+  s_c__Location_Info_Markdown__c text [note: 'length 131072']
+  s_c__Location_Meta_Description__c text [note: 'length 2500']
+  s_c__Location_Meta_Keywords__c varchar(255)
+  s_c__Location_Meta_Title__c varchar(255)
+  s_c__Location_Path__c varchar(255) [unique]
+  s_c__Location_Phone__c varchar(40)
+  s_c__Location_Postal_Code__c varchar(20)
+  s_c__Location_Social_Image_Id__c varchar(18)
+  s_c__Location_State__c varchar(80)
+  s_c__Location_Street__c varchar(255)
+  s_c__Location_Website__c varchar(255)
+  s_c__Logo_Id__c varchar(18)
+  s_c__Membership_Id__c varchar(18)
+  s_c__Pay_By_Account__c boolean [not null, note: 'default false']
+  s_c__Pricebook_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Subdomain__c varchar(18) [unique]
+  s_c__Supplier__c boolean [not null, note: 'default false']
+  s_c__Supplier_Notes__c text [note: 'length 512']
+  s_c__Tax_Entity_Code__c varchar(255) [note: 'options [a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, taxable]']
+  SystemModstamp datetime
+}
+
+Table Contact {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  DoNotCall boolean [note: 'default false']
+  HasOptedOutOfEmail boolean [note: 'default false']
+  HasOptedOutOfFax boolean [note: 'default false']
+  IsDeleted boolean [note: 'default false']
+  IsEmailBounced boolean [note: 'default false']
+  IsPriorityRecord boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastName varchar(80) [not null]
+  Name varchar(121)
+  OwnerId varchar(18) [not null]
+  s_c__Can_Purchase_For_Account__c boolean [not null, note: 'default false']
+  s_c__Can_Use_Account_Credit__c boolean [not null, note: 'default false']
+  s_c__Can_Use_Account_Points__c boolean [not null, note: 'default false']
+  s_c__Can_Use_Account_Pricing__c boolean [not null, note: 'default false']
+  s_c__Confirmation_URL__c varchar(255)
+  s_c__First_Name__c varchar(1300)
+  s_c__Invitation_Accepted_At__c datetime
+  s_c__Invitation_URL__c varchar(255)
+  s_c__Last_Login_Date__c datetime
+  s_c__Password_Reset_At__c datetime
+  s_c__Reset_Password__c boolean [not null, note: 'default false']
+  s_c__Reset_Password_URL__c varchar(255)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Send_Confirmation__c boolean [not null, note: 'default false']
+  s_c__Send_Invitation__c boolean [not null, note: 'default false']
+  s_c__SSO_Provider__c varchar(64)
+  s_c__SSO_Uid__c varchar(128) [unique]
+  s_c__Store_Id__c varchar(18)
+  s_c__Terms_Accepted_On__c datetime
+  s_c__Username__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table Order {
+  Id varchar(18) [pk]
+  BillingCity varchar(40)
+  BillingCountry varchar(80)
+  BillingPostalCode varchar(20)
+  BillingState varchar(80)
+  BillingStreet text [note: 'length 255']
+  BillToContactId varchar(18)
+  CreatedById varchar(18)
+  CreatedDate datetime
+  Description text [note: 'length 32000']
+  EffectiveDate date [not null]
+  IsDeleted boolean [note: 'default false']
+  IsReductionOrder boolean [not null, note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  Name varchar(80)
+  OrderNumber varchar(30)
+  OrderReferenceNumber varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Abandoned__c boolean [not null, note: 'default false']
+  s_c__Assisted_By_User_Id__c varchar(18)
+  s_c__Browser__c varchar(255)
+  s_c__Cart_Reference__c text [note: 'length 255']
+  s_c__Checkout_Email__c varchar(80)
+  s_c__Checkout_Phone__c varchar(40)
+  s_c__Checkout_Shipping_Email__c varchar(80)
+  s_c__Checkout_Shipping_Phone__c varchar(40)
+  s_c__Checkout_Step__c varchar(255)
+  s_c__Collection_Point_Id__c varchar(18)
+  s_c__Collection_Time__c datetime
+  s_c__Contact_Email__c varchar(1300)
+  s_c__Contact_Id__c varchar(18)
+  s_c__Contact_Mobile_Phone__c varchar(1300)
+  s_c__Contact_Phone__c varchar(1300)
+  s_c__Country__c varchar(255)
+  s_c__Customer_Notes_Long__c text [note: 'length 10000']
+  s_c__Device_Type__c varchar(255)
+  s_c__Ip_Address__c varchar(255)
+  s_c__Language__c varchar(255)
+  s_c__Location__c varchar(255)
+  s_c__Location__Latitude__s decimal(10,7)
+  s_c__Location__Longitude__s decimal(10,7)
+  s_c__Payment_Link__c varchar(1300)
+  s_c__Platform__c varchar(255)
+  s_c__POS_Order_Type__c varchar(255)
+  s_c__Register_Shift_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Screen_Resolution__c varchar(255)
+  s_c__Send_Confirmation__c boolean [not null, note: 'default true']
+  s_c__Send_POS_Email__c boolean [not null, note: 'default false']
+  s_c__Shipping_Method__c varchar(255)
+  s_c__Shipping_Notes__c text [note: 'length 10000']
+  s_c__Store_Id__c varchar(18)
+  s_c__Submitted_Date__c datetime
+  s_c__Subscription_Order_Id__c varchar(18)
+  s_c__Test_Order__c boolean [not null, note: 'default false']
+  s_c__Timezone__c varchar(255)
+  s_c__Total_Earn_Points_Amount__c decimal(18,0)
+  s_c__Total_Points_Amount__c decimal(18,0)
+  s_c__Total_Tax_Amount__c decimal(18,2)
+  s_c__User_Agent__c varchar(255)
+  ShippingCity varchar(40)
+  ShippingCountry varchar(80)
+  ShippingPostalCode varchar(20)
+  ShippingState varchar(80)
+  ShippingStreet text [note: 'length 255']
+  ShipToContactId varchar(18)
+  Status varchar(100) [not null, note: 'options [Draft, Activated]']
+  StatusCode varchar(40) [not null, note: 'options [Draft, Activated, Canceled, Expired, Superseded]']
+  SystemModstamp datetime
+  TotalAmount decimal(18,2)
+  Type varchar(255)
+}
+
+Table OrderItem {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  Description varchar(255)
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  OrderId varchar(18) [not null]
+  OrderItemNumber varchar(30)
+  PricebookEntryId varchar(18) [not null]
+  Quantity decimal(18,2) [not null]
+  s_c__Assisted_By_User_Id__c varchar(18)
+  s_c__Delivery_Day__c varchar(255) [note: 'options [monday, tuesday, wednesday, thursday, friday, saturday, sunday]']
+  s_c__Delivery_Start_Date__c date
+  s_c__Delivery_Time__c varchar(255)
+  s_c__Delivery_Window_Debug__c varchar(255)
+  s_c__Delivery_Window_Id__c varchar(18)
+  s_c__Deposit_Amount__c decimal(18,2)
+  s_c__Deposit_Payment_Mode__c varchar(255) [note: 'options [all, none, specify_amount, specify_percentage]']
+  s_c__Deposit_Percentage__c decimal(18,2)
+  s_c__Deposit_Points__c decimal(18,0)
+  s_c__Earn_Points_Amount__c decimal(18,0)
+  s_c__Is_List_Price_Tax_Inclusive__c boolean
+  s_c__Is_Restricted_Product__c boolean
+  s_c__Is_Store_List_Price_Tax_Inclusive__c boolean
+  s_c__Linked_Order_Item_Id__c varchar(18)
+  s_c__Linked_Order_Item_Link_Type__c varchar(255) [note: 'options [exchange, refund]']
+  s_c__Linked_Order_Item_Reason__c text [note: 'length 1024']
+  s_c__Order_Checkout_Step__c varchar(1300)
+  s_c__Points_Amount__c decimal(18,0)
+  s_c__Price_Manually_Updated__c boolean [not null, note: 'default false']
+  s_c__Product_Component_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Shipment_Id__c varchar(18)
+  s_c__Stock_Level_Id__c varchar(18)
+  s_c__Subscription_Id__c varchar(18)
+  s_c__Subscription_Term_Count__c decimal(18,0)
+  s_c__Tax__c decimal(18,2)
+  s_c__Tax_Amount__c decimal(18,2)
+  s_c__Total_of_Discounts__c decimal(18,2)
+  s_c__Transaction_Discount__c decimal(18,2)
+  s_c__Unit_Discount__c decimal(18,2)
+  s_c__Unit_Points_Adjustment__c decimal(18,2)
+  s_c__Unit_Price_Adjustment__c decimal(18,2)
+  SystemModstamp datetime
+  TotalPrice decimal(18,2)
+  UnitPrice decimal(18,2)
+}
+
+Table Pricebook2 {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsActive boolean [not null, note: 'default false']
+  IsArchived boolean [note: 'default false']
+  IsDeleted boolean [note: 'default false']
+  IsStandard boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  Name varchar(255) [not null]
+  s_c__Add_To_Cart_Text__c varchar(128)
+  s_c__Buy_It_Now_Text__c varchar(128)
+  s_c__Default_Earn_Rate__c decimal(18,4)
+  s_c__Default_Purchase_Rate__c decimal(18,2)
+  s_c__Hide_Price_Text__c varchar(128)
+  s_c__Minimum_Deposit_Amount__c decimal(18,2)
+  s_c__Minimum_Deposit_Percent__c decimal(16,4)
+  s_c__Minimum_Deposit_Points__c decimal(18,0)
+  s_c__Order_Quantity_Maximum__c decimal(18,0)
+  s_c__Out_Of_Stock_Text__c varchar(128)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tax_Method__c varchar(255) [note: 'default Exclusive; options [Inclusive, Exclusive, Exempt]']
+  s_c__Tax_Zone_Id__c varchar(18)
+  s_c__Unavailable_Text__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table PricebookEntry {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsActive boolean [not null, note: 'default false']
+  IsArchived boolean [note: 'default false']
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  Pricebook2Id varchar(18) [not null]
+  Product2Id varchar(18) [not null]
+  s_c__Add_To_Cart_Text__c varchar(128)
+  s_c__Balloon_Price__c decimal(18,2)
+  s_c__Bundle_Only__c boolean [not null, note: 'default false']
+  s_c__Bundle_Price_Strategy__c varchar(255) [note: 'options [flat_price, component_price]']
+  s_c__Buy_It_Now_Text__c varchar(128)
+  s_c__Can_Earn_Points__c boolean [not null, note: 'default false']
+  s_c__Can_Purchase_With_Currency__c boolean [not null, note: 'default true']
+  s_c__Can_Purchase_With_Points__c boolean [not null, note: 'default false']
+  s_c__Deposit_Amount__c decimal(18,2)
+  s_c__Deposit_Points__c decimal(18,0)
+  s_c__Disable_Quantity_Selection__c boolean [not null, note: 'default false']
+  s_c__Display_If_Restricted__c boolean [not null, note: 'default true']
+  s_c__Earn_Points__c decimal(18,0)
+  s_c__Earn_Points_Bonus__c decimal(18,0)
+  s_c__Enable_Variable_Pricing__c boolean [not null, note: 'default false']
+  s_c__Exclude_From_Price_Reductions__c varchar(4099) [note: 'options [discounts, promotions, manual]']
+  s_c__Hide_Price__c boolean [not null, note: 'default false']
+  s_c__Hide_Price_Text__c varchar(128)
+  s_c__Minimum_Deposit_Amount__c decimal(18,2)
+  s_c__Minimum_Deposit_Percent__c decimal(16,4)
+  s_c__Minimum_Deposit_Points__c decimal(18,0)
+  s_c__Minimum_Sell_Price__c decimal(18,2)
+  s_c__Order_Quantity_Maximum__c decimal(18,0)
+  s_c__Out_Of_Stock_Text__c varchar(128)
+  s_c__Percentage__c decimal(8,6)
+  s_c__Purchase_Points__c decimal(18,0)
+  s_c__Purchase_Points_Sale__c decimal(18,0)
+  s_c__Restricted__c boolean [not null, note: 'default false']
+  s_c__Restricted_Text__c varchar(128)
+  s_c__Sale_Price__c decimal(18,2)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Setup_Price__c decimal(18,2)
+  s_c__Tax_Method__c varchar(255) [note: 'default Inherit; options [Inherit, Inclusive, Exclusive, Exempt]']
+  s_c__Tax_Zone_Id__c varchar(18)
+  s_c__Variable_Pricing_Max_Amount__c decimal(18,2)
+  s_c__Variable_Pricing_Min_Amount__c decimal(18,2)
+  s_c__Variable_Pricing_Options__c varchar(4099) [note: 'default other; options [100000, 1000000, 10000, 250000, 25000, 500000, 5000, 50000, other]']
+  SystemModstamp datetime
+  UnitPrice decimal(18,2) [not null]
+  UseStandardPrice boolean [not null, note: 'default false']
+}
+
+Table Product2 {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  Description text [note: 'length 4000']
+  DisplayUrl varchar(1000)
+  IsActive boolean [not null, note: 'default false']
+  IsArchived boolean [note: 'default false']
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  Name varchar(255) [not null]
+  ProductCode varchar(255)
+  QuantityUnitOfMeasure varchar(255) [note: 'options [Each]']
+  s_c__Allow_Prepurchase__c boolean [not null, note: 'default false']
+  s_c__Available_On__c datetime
+  s_c__Barcode__c varchar(255) [unique, note: 'External ID']
+  s_c__Booking_Duration__c decimal(18,0)
+  s_c__Booking_End_Buffer__c decimal(18,0)
+  s_c__Booking_Max_Attendees__c decimal(18,0)
+  s_c__Booking_Require_Attendee_Details__c boolean [not null, note: 'default false']
+  s_c__Booking_Start_Buffer__c decimal(18,0)
+  s_c__Brand_Id__c varchar(18)
+  s_c__Charge_Subscription__c boolean [not null, note: 'default true']
+  s_c__Condition__c varchar(255) [note: 'default new; options [new, refurbished, used]']
+  s_c__Cost_Price__c decimal(18,2)
+  s_c__Discontinue_On__c datetime
+  s_c__Display_Name__c varchar(255)
+  s_c__Downloads_Markdown__c text [note: 'length 131072']
+  s_c__Exclude_From_Price_Reductions__c varchar(4099) [note: 'options [discounts, promotions, manual]']
+  s_c__Features_Markdown__c text [note: 'length 131072']
+  s_c__Has_Serial_Number__c boolean [not null, note: 'default false']
+  s_c__Hs_Code__c varchar(80)
+  s_c__Import_ID__c varchar(255) [unique, note: 'External ID']
+  s_c__Is_Master__c boolean [not null, note: 'default true']
+  s_c__Is_Voucher__c boolean [not null, note: 'default false']
+  s_c__Media_Upload__c varchar(1300)
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Minimum_Sell_Price__c decimal(18,2)
+  s_c__Payment_Capture_Type__c varchar(255) [note: 'default charge_immediately; options [charge_immediately, preauthorize_only, save_payment_method_only]']
+  s_c__Placeholder_For_Id__c varchar(18)
+  s_c__Position__c decimal(18,0)
+  s_c__Preview_On_Site__c varchar(1300)
+  s_c__Product_Trait_Template_Id__c varchar(18)
+  s_c__Promotionable__c boolean [not null, note: 'default true']
+  s_c__Purchase_Type__c varchar(255) [note: 'options [buy, rent]']
+  s_c__Rental_End_Buffer__c decimal(18,0)
+  s_c__Rental_End_Buffer_Unit__c varchar(255) [note: 'default days; options [days]']
+  s_c__Require_Deposit__c boolean [not null, note: 'default false']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Search_Description_Markdown__c text [note: 'length 5000']
+  s_c__Search_Keywords__c text [note: 'length 1024']
+  s_c__Shipping_Dangerous_Goods__c boolean [not null, note: 'default false']
+  s_c__Shipping_Dimensions_Unit__c varchar(255) [note: 'options [millimetre, centimetre, metre, kilometre, inch, foot, yard, mile]']
+  s_c__Shipping_Height__c decimal(18,2)
+  s_c__Shipping_Length__c decimal(18,2)
+  s_c__Shipping_Methods__c varchar(4099) [note: 'options [pick_up, Regular Post, Express Post, International]']
+  s_c__Shipping_Packaging_Type__c varchar(255) [note: 'options [envelope, item, bag, satchel, padded_bag, carton, pallet]']
+  s_c__Shipping_Weight__c decimal(18,2)
+  s_c__Shipping_Weight_Unit__c varchar(255) [note: 'options [gram, kilogram, metric ton, ounce, pound, short ton]']
+  s_c__Shipping_Width__c decimal(18,2)
+  s_c__Slug__c varchar(255) [unique]
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Specifications_Markdown__c text [note: 'length 131072']
+  s_c__Subscription_Behavior__c varchar(255) [note: 'default always_process_always_charge; options [always_process_always_charge, always_process_charge_if_possible, always_process_charge_first, always_process_never_charge, never_process_charge_if_possible, never_process_never_charge, never_process_charge_upfront]']
+  s_c__Subscription_Billing_Delay_Length__c decimal(5,0)
+  s_c__Subscription_Billing_Delay_Unit__c varchar(255) [note: 'default day; options [day, month]']
+  s_c__Subscription_Max_Terms__c decimal(18,0)
+  s_c__Subscription_Min_Terms__c decimal(18,0)
+  s_c__Subscription_Plan_Change_Mode__c varchar(255) [note: 'default prorate_immediately; options [prorate_immediately, prorate_on_renewal, no_proration]']
+  s_c__Subscription_Pricing__c varchar(255) [note: 'options [fixed_price]']
+  s_c__Subscription_Renewal_Order_Days__c decimal(18,0)
+  s_c__Subscription_Term__c decimal(18,0)
+  s_c__Subscription_Term_Count__c decimal(18,0)
+  s_c__Subscription_Term_Unit__c varchar(255) [note: 'options [day, month]']
+  s_c__Subscription_Type__c varchar(255) [note: 'options [Evergreen, One-time]']
+  s_c__Summary_Markdown__c text [note: 'length 25000']
+  s_c__Supplier_Code__c varchar(255) [unique, note: 'External ID']
+  s_c__Support_Markdown__c text [note: 'length 131072']
+  s_c__Sync_To_Google__c boolean [not null, note: 'default true']
+  s_c__Tax_Category_Code__c varchar(255) [note: 'default None; options [None, AU]']
+  s_c__Tax_Code__c varchar(50)
+  s_c__Track_Inventory__c boolean [not null, note: 'default false']
+  s_c__UPC__c varchar(255) [unique, note: 'External ID']
+  s_c__Variant_Title__c varchar(255)
+  s_c__Virtual__c boolean [not null, note: 'default false']
+  s_c__Voucher_Email_Template__c varchar(255)
+  s_c__Voucher_Requires__c varchar(4099) [note: 'options [activation, pin, contact_when_activating]']
+  s_c__Voucher_Usage__c varchar(255) [note: 'default store; options [store, store_group, any_store]']
+  s_c__Voucher_Uses_Assets__c boolean [not null, note: 'default false']
+  s_c__Warranty_Markdown__c text [note: 'length 131072']
+  SystemModstamp datetime
+}
+
+Table s_c__Article__c {
+  Id varchar(18) [pk]
+  Article_Type__c varchar(255) [note: 'default Article; options [Article, Post, Course]']
+  Content_Body_2_Markdown__c text [note: 'length 100000']
+  Content_Body_3_Markdown__c text [note: 'length 100000']
+  Content_Body_4_Markdown__c text [note: 'length 100000']
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Author__c varchar(255)
+  s_c__Body_Markdown__c text [note: 'length 131072']
+  s_c__Hero_Image_Id__c varchar(18)
+  s_c__Intro_Markdown__c text [note: 'length 131072']
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Path__c varchar(255)
+  s_c__Preview_On_Site__c varchar(1300)
+  s_c__Publish_On__c datetime
+  s_c__Published__c boolean [not null, note: 'default false']
+  s_c__Require_Login__c boolean [not null, note: 'default false']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Search_Keywords__c text [note: 'length 1024']
+  s_c__Slug__c varchar(255) [unique]
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Subtitle__c varchar(255)
+  s_c__Summary_Markdown__c text [note: 'length 131072']
+  s_c__Title__c varchar(255) [not null]
+  s_c__Unique_Store_Path__c varchar(255) [unique, note: 'External ID']
+  Sequence__c decimal(2,0)
+  SystemModstamp datetime
+}
+
+Table s_c__Article_Category__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Display_Name__c varchar(255)
+  s_c__Information_Markdown__c text [note: 'length 131072']
+  s_c__Introduction_Markdown__c text [note: 'length 50000']
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Parent_Category_Id__c varchar(18)
+  s_c__Path__c varchar(255)
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Type__c varchar(255) [note: 'default blog_post; options [blog_post, news_article, press_release, course_lessons]']
+  s_c__Unique_Store_Path__c varchar(255) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Articles_Article_Categories__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Article_Id__c varchar(18) [not null]
+  s_c__Category_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Cart__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Abandoned__c boolean [not null, note: 'default false']
+  s_c__Account_Id__c varchar(18)
+  s_c__Assisted_By_User_Id__c varchar(18)
+  s_c__Billing_City__c varchar(40)
+  s_c__Billing_Country__c varchar(80)
+  s_c__Billing_Country_Code__c varchar(80)
+  s_c__Billing_Postal_Code__c varchar(20)
+  s_c__Billing_State__c varchar(80)
+  s_c__Billing_State_Code__c varchar(80)
+  s_c__Billing_Street__c varchar(255)
+  s_c__Browser_Country__c varchar(255)
+  s_c__Browser_Device_Type__c varchar(255)
+  s_c__Browser_Geolocation__c varchar(255)
+  s_c__Browser_Geolocation__Latitude__s decimal(10,7)
+  s_c__Browser_Geolocation__Longitude__s decimal(10,7)
+  s_c__Browser_Ip_Address__c varchar(255)
+  s_c__Browser_Language__c varchar(255)
+  s_c__Browser_Name__c varchar(255)
+  s_c__Browser_Platform__c varchar(255)
+  s_c__Browser_Screen_Resolution__c varchar(255)
+  s_c__Browser_Timezone__c varchar(255)
+  s_c__Browser_User_Agent__c varchar(255)
+  s_c__Checkout_Email__c varchar(255)
+  s_c__Checkout_Phone__c varchar(255)
+  s_c__Checkout_Shipping_Email__c varchar(255)
+  s_c__Checkout_Shipping_Phone__c varchar(255)
+  s_c__Collection_Point_Id__c varchar(18)
+  s_c__Collection_Point_Stock_Location_Id__c varchar(18)
+  s_c__Contact_Id__c varchar(18)
+  s_c__Customer_Notes_Long__c text [note: 'length 10000']
+  s_c__Discount_Amount__c decimal(18,2)
+  s_c__Discount_Mode__c varchar(255) [note: 'options [amount, percentage]']
+  s_c__Discount_Percentage__c decimal(18,2)
+  s_c__Order_Id__c varchar(18)
+  s_c__Pricebook_Id__c varchar(18)
+  s_c__Promotion_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Ship_To_Account_Id__c varchar(18)
+  s_c__Ship_To_Contact_Id__c varchar(18)
+  s_c__Shipping_Carrier_Product_Id__c varchar(18)
+  s_c__Shipping_City__c varchar(40)
+  s_c__Shipping_Country__c varchar(80)
+  s_c__Shipping_Country_Code__c varchar(80)
+  s_c__Shipping_Postal_Code__c varchar(20)
+  s_c__Shipping_Rate_Id__c varchar(18)
+  s_c__Shipping_State__c varchar(80)
+  s_c__Shipping_State_Code__c varchar(80)
+  s_c__Shipping_Street__c varchar(255)
+  s_c__Source__c varchar(255) [note: 'default manual; options [manual, web, pos, api]']
+  s_c__Status__c varchar(255) [note: 'default open; options [open, customer, shipping, terms_and_conditions, payment, payment_processing, paid, complete, failed, quotation_requested]']
+  s_c__Store_Id__c varchar(18)
+  s_c__Tax_Provider_Error__c varchar(255)
+  s_c__Test_Order__c boolean [not null, note: 'default false']
+  SystemModstamp datetime
+}
+
+Table s_c__Cart_Item__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Assisted_By_User_Id__c varchar(18)
+  s_c__Cart_Id__c varchar(18)
+  s_c__Delivery_Day__c varchar(255)
+  s_c__Delivery_Start_Date__c datetime
+  s_c__Delivery_Time__c varchar(255)
+  s_c__Delivery_Window_Debug__c varchar(255)
+  s_c__Delivery_Window_Id__c varchar(18)
+  s_c__Deposit_Amount__c decimal(18,2)
+  s_c__Deposit_Payment_Mode__c varchar(255) [note: 'options [all, none, specify_amount, specify_percentage]']
+  s_c__Deposit_Percentage__c decimal(18,2)
+  s_c__Deposit_Points__c decimal(18,0)
+  s_c__Discount_Amount__c decimal(18,2)
+  s_c__Discount_Mode__c varchar(255) [note: 'options [amount, percentage]']
+  s_c__Discount_Percentage__c decimal(18,2)
+  s_c__Display_Name__c varchar(255)
+  s_c__List_Earn_Points__c decimal(18,0)
+  s_c__List_Points__c decimal(18,0)
+  s_c__List_Price__c decimal(18,2)
+  s_c__Override_Price__c boolean [not null, note: 'default false']
+  s_c__Pending_Status__c varchar(255) [note: 'default queued; options [queued, resolved]']
+  s_c__Product_Component_Id__c varchar(18)
+  s_c__Product_Id__c varchar(18)
+  s_c__Promotion2_Id__c varchar(18)
+  s_c__Quantity__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Subscription_Term_Count__c decimal(18,0)
+  s_c__Transaction_Discount__c decimal(18,3)
+  s_c__Unit_Discount__c decimal(18,2)
+  s_c__Unit_Earn_Points__c decimal(18,0)
+  s_c__Unit_Points__c decimal(18,0)
+  s_c__Unit_Price__c decimal(18,2)
+  s_c__Use_Points__c boolean [not null, note: 'default false']
+  s_c__Variable_Price_Amount__c decimal(18,0)
+  SystemModstamp datetime
+}
+
+Table s_c__Collection_Point__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Description__c text [note: 'length 10000']
+  s_c__Display_Name__c varchar(255)
+  s_c__Geolocation__c varchar(255)
+  s_c__Geolocation__Latitude__s decimal(8,5)
+  s_c__Geolocation__Longitude__s decimal(8,5)
+  s_c__Lead_Time_Duration__c decimal(6,0) [not null]
+  s_c__Lead_Time_Units__c varchar(255) [not null, note: 'default hours; options [minutes, hours, days]']
+  s_c__Outlet_Id__c varchar(18)
+  s_c__Phone__c varchar(40)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Stock_Location_Id__c varchar(18) [not null]
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Zone_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Block__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Alignment__c varchar(255) [note: 'options [center, center-text, top, bottom, left, right]']
+  s_c__Content_Markdown__c text [note: 'length 131072']
+  s_c__Document_Id__c varchar(18)
+  s_c__File_Id__c varchar(18)
+  s_c__Identifier__c varchar(255) [unique]
+  s_c__Image_Id__c varchar(18)
+  s_c__Layout_Style__c varchar(255) [note: 'default none; options [none, even-distribution, one-third-two-thirds, two-thirds-one-third, two-column, three-column, four-column, one-to-two-column, one-to-three-column, one-to-four-column]']
+  s_c__Link_Label__c varchar(255)
+  s_c__Link_Target__c varchar(255)
+  s_c__Media_Id__c varchar(18)
+  s_c__Pull_Text_Markdown__c text [note: 'length 131072']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Sub_Type__c varchar(255) [note: 'options [hero_image, expanded, offset, image_background, image_wrapped, image_separator]']
+  s_c__Subtitle__c varchar(255)
+  s_c__Summary_Markdown__c text [note: 'length 131072']
+  s_c__Template__c varchar(255) [not null, note: 'default container; options [container, featured_articles, featured_pages, featured_products, featured_categories, image, media, image_beside_text, image_text_overlay, slideshow, text, html, video, course]']
+  s_c__Title__c varchar(255)
+  s_c__Video_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Blocks_Articles__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Article_Id__c varchar(18) [not null]
+  s_c__Content_Block_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tag__c varchar(255)
+  s_c__Usage_Type__c varchar(255) [note: 'options [featured, content]']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Blocks_Children__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Child_Id__c varchar(18) [not null]
+  s_c__Parent_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tag__c varchar(255)
+  s_c__Usage_Type__c varchar(255) [note: 'default content; options [content]']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Blocks_Pages__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Content_Block_Id__c varchar(18) [not null]
+  s_c__Page_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tag__c varchar(255)
+  s_c__Usage_Type__c varchar(255) [note: 'default content; options [content, featured]']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Blocks_Product_Categories__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Category_Id__c varchar(18) [not null]
+  s_c__Cntnt_Blk_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tag__c varchar(255)
+  s_c__Usage_Type__c varchar(255) [note: 'default featured; options [featured]']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Blocks_Products__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Content_Block_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tag__c varchar(255)
+  s_c__Usage_Type__c varchar(255) [note: 'default featured; options [featured, features, downloads, specifications, support, warranty]']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Change__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Published_At__c datetime
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Status__c varchar(255) [note: 'default draft; options [draft, review, approved, published]']
+  s_c__Summary__c text [note: 'length 512']
+  s_c__User_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Change_Field__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Content_Change_Record_Id__c varchar(18)
+  s_c__Field_Api_Name__c varchar(100)
+  s_c__New_Value__c text [note: 'length 131072']
+  s_c__Object_Api_Name__c varchar(1300)
+  s_c__Original_Value__c text [note: 'length 131072']
+  s_c__Record_SC_ID__c varchar(1300)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Content_Change_Record__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Action__c varchar(255) [note: 'options [create, update, delete]']
+  s_c__Content_Change_Id__c varchar(18)
+  s_c__Object_Api_Name__c varchar(100)
+  s_c__Record_SC_ID__c varchar(36) [note: 'External ID']
+  s_c__Record_SFID__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Country__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Code__c varchar(255) [not null, note: 'options [AFG, ALA, ALB, DZA, ASM, AND, AGO, AIA, ATA, ATG, ARG, ARM, ABW, AUS, AUT, AZE, BHS, BHR, BGD, BRB, BLR, BEL, BLZ, BEN, BMU, BTN, BOL, BES, BIH, BWA, BVT, BRA, BRN, BGR, BFA, BDI, CPV, KHM, CMR, CAN, CYM, CAF, TCD, CHL, CHN, CXR, CCK, COL, COM, COD, COG, COK, CRI, CIV, HRV, CUB, CUW, CYP, CZE, DN...]']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Delivery_Window__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default false']
+  s_c__Days_of_Week__c varchar(4099) [note: 'options [monday, tuesday, wednesday, thursday, friday, saturday, sunday]']
+  s_c__Duration__c decimal(18,0)
+  s_c__Duration_Unit__c varchar(255) [note: 'default day; options [day, week, month, year]']
+  s_c__Offset__c decimal(18,0)
+  s_c__Offset_Unit__c varchar(255) [note: 'default day; options [day, week, months, year]']
+  s_c__Store_Id__c varchar(18)
+  s_c__Times_of_Day__c text [note: 'length 4098']
+  s_c__Timezone__c varchar(255) [note: 'options [Pacific/Kiritimati, Pacific/Apia, Pacific/Enderbury, Pacific/Fakaofo, Pacific/Tongatapu, Pacific/Chatham, Antarctica/McMurdo, Asia/Anadyr, Asia/Kamchatka, Pacific/Auckland, Pacific/Fiji, Pacific/Funafuti, Pacific/Kwajalein, Pacific/Majuro, Pacific/Nauru, Pacific/Tarawa, Pacific/Wake, Pacific/Wall...]']
+  s_c__Zone_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Form__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  RecordTypeId varchar(18)
+  s_c__Conditions__c text [note: 'length 1024']
+  s_c__Display_Mode__c varchar(255) [note: 'options [add_to_cart, in_checkout, after_checkout]']
+  s_c__Display_Name__c varchar(255)
+  s_c__Identifier__c varchar(255)
+  s_c__Record_Type_Name__c varchar(50)
+  s_c__Success_Markdown__c text [note: 'length 131072']
+  s_c__Success_Page_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Locale_Translation__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Key__c varchar(236) [not null]
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Theme_Locale_Id__c varchar(18) [not null]
+  s_c__Unique_Locale_Key__c varchar(255) [unique]
+  s_c__Value__c text [note: 'length 32768']
+  SystemModstamp datetime
+}
+
+Table s_c__Media__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Alt_Text__c varchar(255)
+  s_c__Console_Folder_Id__c varchar(18)
+  s_c__Description__c text [note: 'length 255']
+  s_c__Embed_Video_Url__c varchar(255)
+  s_c__File__c text [note: 'length 255']
+  s_c__File_Type__c varchar(255) [not null, note: 'options [image, video, document, file, url]']
+  s_c__Height__c decimal(10,0)
+  s_c__Identifier__c varchar(255) [unique]
+  s_c__Image_Preview__c varchar(1300)
+  s_c__Import_Url__c varchar(255)
+  s_c__Key_Frame_Seconds__c decimal(18,0)
+  s_c__Large_Image__c varchar(255)
+  s_c__Medium_Image__c varchar(255)
+  s_c__Original_Image__c varchar(255)
+  s_c__Processed_At__c datetime
+  s_c__Retry_Count__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Started_At__c datetime
+  s_c__Thumbnail_Image__c varchar(255)
+  s_c__Url__c varchar(255)
+  s_c__Width__c decimal(10,0)
+  SystemModstamp datetime
+}
+
+Table s_c__Menu__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Identifier__c varchar(255)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Style_Class_Names__c varchar(255)
+  s_c__Unique_Store_Identifier__c varchar(255) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Menu_Item__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Article_Category_Id__c varchar(18)
+  s_c__Article_Id__c varchar(18)
+  s_c__Child_Category_Levels__c decimal(18,0)
+  s_c__Display_Name__c varchar(255)
+  s_c__Hide__c boolean [not null, note: 'default false']
+  s_c__Identifier__c varchar(255)
+  s_c__Image_Id__c varchar(18)
+  s_c__Menu_Id__c varchar(18) [not null]
+  s_c__Page_Id__c varchar(18)
+  s_c__Parent_Id__c varchar(18)
+  s_c__Position__c decimal(18,0)
+  s_c__Product_Category_Id__c varchar(18)
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Show_Image__c boolean [not null, note: 'default false']
+  s_c__Style_Class_Names__c varchar(255)
+  s_c__Unique_Store_Identifier__c varchar(255) [unique, note: 'External ID']
+  s_c__URL__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Page__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Body_Markdown__c text [note: 'length 131072']
+  s_c__Hide__c boolean [not null, note: 'default false']
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Parent_Id__c varchar(18)
+  s_c__Path__c varchar(255)
+  s_c__Position__c decimal(18,0)
+  s_c__Preview_On_Site__c varchar(1300)
+  s_c__Require_Login__c boolean [not null, note: 'default false']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Search_Keywords__c text [note: 'length 1024']
+  s_c__Slug__c varchar(255) [unique]
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Subtitle__c varchar(255)
+  s_c__Title__c varchar(255)
+  s_c__Unique_Store_Path__c varchar(255) [unique, note: 'External ID']
+  s_c__Visible__c boolean [not null, note: 'default true']
+  SystemModstamp datetime
+}
+
+Table s_c__Payment__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Amount__c decimal(18,2)
+  s_c__Amount_Tendered__c decimal(10,5)
+  s_c__Change_Given__c decimal(10,5)
+  s_c__Error_Messages__c text [note: 'length 131072']
+  s_c__Invoice_Reference__c varchar(255)
+  s_c__Invoice_Url__c varchar(255)
+  s_c__Last_Error_At__c datetime
+  s_c__Latest_Api_Response__c text [note: 'length 131072']
+  s_c__Linked_Payment_Id__c varchar(18)
+  s_c__Method__c varchar(255)
+  s_c__Order_Id__c varchar(18)
+  s_c__Origin__c varchar(255)
+  s_c__Paid_At__c datetime
+  s_c__Payment_Method_Id__c varchar(18)
+  s_c__Payment_Provider_Id__c varchar(18)
+  s_c__Points_Amount__c decimal(18,0)
+  s_c__Preauth_Amount_To_Capture__c decimal(18,2)
+  s_c__Preauthorization_Token__c varchar(255)
+  s_c__Reason__c varchar(255)
+  s_c__Register_Shift_Id__c varchar(18)
+  s_c__Response__c varchar(255)
+  s_c__Salesforce_User_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Status__c varchar(255) [note: 'default success; options [preauthorized, confirm_preauthorization, cancel_preauthorization, released, failed, pending, success]']
+  s_c__Surcharge_Amount__c decimal(18,2)
+  s_c__Surcharge_Product_Id__c varchar(18)
+  s_c__Transaction_Number__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Payment_Provider__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Api_Key__c varchar(255)
+  s_c__Api_Mode__c varchar(255) [not null]
+  s_c__Api_Options__c text [note: 'length 25000']
+  s_c__Api_Secret__c varchar(255) [not null]
+  s_c__Channel__c varchar(4099) [note: 'default web; options [web, pos]']
+  s_c__Channels__c varchar(4099) [note: 'options [web, pos]']
+  s_c__Description__c text [note: 'length 500']
+  s_c__Display_Name__c varchar(255)
+  s_c__Payment_Instructions_Markdown__c text [note: 'length 1000']
+  s_c__Position__c decimal(18,0)
+  s_c__Provider__c varchar(255) [not null, note: 'options [Adyen, AuthorizeNet, AuthorizeNetAch, Bambora, Braintree, CyberSource, eWAY, EwayV2, Free, PayByAccount, PayLater, PayPal, PayWay, SecurePay, Square, Stripe, StripeAch, TouchNet, Tyro, WestpacOnlinePay, Windcave]']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Surcharge_Product_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Product_Category__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Child_Count__c decimal(18,0)
+  s_c__Display_Name__c varchar(255)
+  s_c__Google_Product_Category__c varchar(255)
+  s_c__Hide__c boolean [not null, note: 'default false']
+  s_c__Import_ID__c varchar(255) [note: 'External ID']
+  s_c__Information_Markdown__c text [note: 'length 131072']
+  s_c__Introduction_Markdown__c text [note: 'length 50000']
+  s_c__Media_Id__c varchar(18)
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Parent_Count__c decimal(18,0)
+  s_c__Path__c varchar(255)
+  s_c__Position__c decimal(10,0)
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Store_Id__c varchar(1300)
+  s_c__Subtitle__c varchar(255)
+  s_c__Taxonomy_Id__c varchar(18) [not null]
+  s_c__Title__c varchar(255)
+  s_c__Unique_Taxonomy_Path__c varchar(255) [unique]
+  SystemModstamp datetime
+}
+
+Table s_c__Product_Media__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Category__c varchar(255) [note: 'options [manuals]']
+  s_c__Media_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Thumbnail_Preview__c varchar(1300)
+  SystemModstamp datetime
+}
+
+Table s_c__Product_Tax__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Tax_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Product_Variant__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Master_Product_Id__c varchar(18)
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Variant_Label__c varchar(255)
+  s_c__Variant_Product_Id__c varchar(18)
+  s_c__Variant_Type__c varchar(255) [not null, note: 'default option; options [option, capacity, colour, length, size, version, weight]']
+  s_c__Variant_Value__c varchar(255) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Products_Product_Categories__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Category_Id__c varchar(18) [not null]
+  s_c__Category_Name__c varchar(1300)
+  s_c__Position__c decimal(18,0)
+  s_c__Primary__c boolean [not null, note: 'default false']
+  s_c__Product_Id__c varchar(18)
+  s_c__Product_Name__c varchar(1300)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Taxonomy_Name__c varchar(1300)
+  SystemModstamp datetime
+}
+
+Table s_c__Promotion__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Advertise__c boolean [not null, note: 'default false']
+  s_c__Campaign_Id__c varchar(18)
+  s_c__Description__c text [note: 'length 255']
+  s_c__Expires_At__c datetime
+  s_c__Path__c varchar(255)
+  s_c__Promotion_Code__c varchar(200) [not null]
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Starts_At__c datetime
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Unique_Promotion_Code_Store__c varchar(255) [unique, note: 'External ID']
+  s_c__Usage_Limit__c decimal(18,0)
+  SystemModstamp datetime
+}
+
+Table s_c__Related_Article__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Child_Id__c varchar(18) [not null]
+  s_c__Parent_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Related_Page__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Child_Id__c varchar(18) [not null]
+  s_c__Parent_Id__c varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Route_Mapping__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__From__c varchar(255)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__sObject_Type__c varchar(255)
+  s_c__Status_Code__c varchar(255) [not null, note: 'options [301, 302, rewrite]']
+  s_c__Store_Id__c varchar(18)
+  s_c__To__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Script_Block__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Channels__c varchar(4099) [note: 'options [web, pos]']
+  s_c__Content__c text [note: 'length 131072']
+  s_c__Global__c boolean [not null, note: 'default true']
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Url__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Shipment__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Charge__c decimal(18,2)
+  s_c__Cost__c decimal(18,2)
+  s_c__Destination_Outlet_Id__c varchar(18)
+  s_c__Errors__c text [note: 'length 131072']
+  s_c__Fulfillment_Type__c varchar(255) [note: 'default takeaway; options [takeaway, delivery, pickup, hold, transfer, special_order]']
+  s_c__Last_Error_At__c datetime
+  s_c__Notes__c text [note: 'length 10000']
+  s_c__Order_Id__c varchar(18) [not null]
+  s_c__Provider__c varchar(255)
+  s_c__Provider_Service__c varchar(255)
+  s_c__Provider_Shipment_Id__c varchar(255)
+  s_c__Purchase_Type__c varchar(255) [note: 'options [buy, rent]']
+  s_c__Reference__c varchar(255)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Ship_To_Account_Id__c varchar(18)
+  s_c__Ship_To_Contact_Id__c varchar(18)
+  s_c__Shipping_Carrier_Product_Id__c varchar(18)
+  s_c__Shipping_City__c varchar(40)
+  s_c__Shipping_Country__c varchar(80)
+  s_c__Shipping_Country_Code__c varchar(80)
+  s_c__Shipping_Postal_Code__c varchar(20)
+  s_c__Shipping_Provider_Product_Id__c varchar(18)
+  s_c__Shipping_Rate_Id__c varchar(18)
+  s_c__Shipping_Recipient_Name__c varchar(255)
+  s_c__Shipping_State__c varchar(80)
+  s_c__Shipping_State_Code__c varchar(80)
+  s_c__Shipping_Street__c varchar(255)
+  s_c__Source_Outlet_Id__c varchar(18)
+  s_c__State__c varchar(255) [note: 'default waiting_for_packing; options [waiting_for_packing, ready_to_ship, waiting_for_pick_up, shipped, requested, picked, packed, complete, delivered, out_of_stock, ordered, received, ready_for_pickup, missing, error]']
+  s_c__State_Changed_At__c datetime
+  s_c__Stock_Location_Id__c varchar(18) [not null]
+  s_c__Tracking_Code__c varchar(255)
+  s_c__Tracking_Provider__c varchar(255)
+  s_c__Tracking_Public_Url__c varchar(255)
+  s_c__Tracking_Status__c varchar(255)
+  s_c__Tracking_Tracker_Uid__c varchar(128)
+  s_c__Tracking_Updated_At__c datetime
+  SystemModstamp datetime
+}
+
+Table s_c__Shipping_Rate__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Channels__c varchar(4099) [note: 'options [web, pos]']
+  s_c__Cost__c decimal(18,2) [not null]
+  s_c__Default_Shipping_Carrier_Product_Id__c varchar(18)
+  s_c__Default_Shipping_Provider_Product_Id__c varchar(18)
+  s_c__Display_Name__c varchar(255)
+  s_c__Instructions_Markdown__c text [note: 'length 1000']
+  s_c__Method__c varchar(255) [not null, note: 'default Regular Post; options [Regular Post, Express Post, International]']
+  s_c__Order_Price_Maximum__c decimal(18,2)
+  s_c__Order_Price_Minimum__c decimal(18,2)
+  s_c__Order_Total_Range_Type__c varchar(255) [not null, note: 'options [price, weight, mixed]']
+  s_c__Order_Total_Range_Unit__c varchar(255) [not null, note: 'options [dollar, kilogram]']
+  s_c__Order_Weight_Maximum__c decimal(18,2)
+  s_c__Order_Weight_Minimum__c decimal(18,2)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Unit_Cost_Amount__c decimal(10,5)
+  s_c__Unit_Quantity__c decimal(13,5)
+  s_c__Zone_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Stock_Level__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Available_To_Sell__c decimal(18,0)
+  s_c__Available_To_Sell_Formula__c decimal(18,0)
+  s_c__Backorderable__c boolean [not null, note: 'default false']
+  s_c__Change_Quantity__c decimal(18,0)
+  s_c__Count_On_Hand__c decimal(18,2)
+  s_c__Count_On_Hand_Formula__c decimal(18,2)
+  s_c__Fulfill_Online_Orders__c boolean [not null, note: 'default false']
+  s_c__Hide_From_Search__c boolean [not null, note: 'default true']
+  s_c__Last_Inventory_Count__c decimal(18,0)
+  s_c__Last_Inventory_Date__c date
+  s_c__Minimum_Stock_Reorder_Level__c decimal(18,0)
+  s_c__Out_Of_Stock_Level__c decimal(18,0)
+  s_c__Priority__c boolean [not null, note: 'default false']
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Set_Quantity__c decimal(18,0)
+  s_c__Stock_Location_Id__c varchar(18) [not null]
+  s_c__Unique_Product_Stock_Location__c varchar(64) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Stock_Location__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Address1__c varchar(255)
+  s_c__Address2__c varchar(255)
+  s_c__Backorderable_Default__c boolean [not null, note: 'default false']
+  s_c__City__c varchar(255)
+  s_c__Contact_Name__c varchar(255)
+  s_c__Country_Id__c varchar(18)
+  s_c__Days_To_Restock__c decimal(5,2)
+  s_c__Default__c boolean [not null, note: 'default false']
+  s_c__Display_Name__c varchar(255)
+  s_c__Email__c varchar(80)
+  s_c__Geolocation__c varchar(255)
+  s_c__Geolocation__Latitude__s decimal(8,5)
+  s_c__Geolocation__Longitude__s decimal(8,5)
+  s_c__Hide_From_Search__c boolean [not null, note: 'default false']
+  s_c__Media_Id__c varchar(18)
+  s_c__Online_Fulfillment_Options__c varchar(255) [note: 'default shipping_only; options [no_online_fulfillment, shipping_only, click_and_collect_only, shipping_with_click_and_collect]']
+  s_c__Phone__c varchar(40)
+  s_c__Priority__c boolean [not null, note: 'default false']
+  s_c__Propagate_All_Variants__c boolean [not null, note: 'default true']
+  s_c__Require_Stock_For_Pickup__c boolean [not null, note: 'default true']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__State__c varchar(255)
+  s_c__Stock_Import_Filename__c varchar(255)
+  s_c__Stock_Import_Id__c varchar(255) [note: 'External ID']
+  s_c__Stock_Import_Last_Completed_At__c datetime
+  s_c__Stock_Import_Last_Started_At__c datetime
+  s_c__Website__c varchar(255)
+  s_c__Zip_Code__c varchar(20)
+  SystemModstamp datetime
+}
+
+Table s_c__Store__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Activate_Points_At_Order_Status__c text [note: 'length 500']
+  s_c__Body_Content_Block_Id__c varchar(18)
+  s_c__Booking_Hold_Duration__c decimal(5,0)
+  s_c__Cache_Version__c varchar(30)
+  s_c__Calculate_Stock_By__c varchar(255) [note: 'default Inherit from Org; options [Inherit from Org, Order Status, Shipment Status, None]']
+  s_c__Cash_Rounding_Rule__c varchar(255) [note: 'default nearest_down; options [always_up, nearest_up, always_down, nearest_down]']
+  s_c__Cash_Rounding_Unit__c decimal(16,2)
+  s_c__Category_Placeholder_Id__c varchar(18)
+  s_c__Code__c varchar(255)
+  s_c__Confirmation_Email_Template__c varchar(255)
+  s_c__Currency__c varchar(255) [note: 'default AUD; options [AUD, EUR, USD]']
+  s_c__Custom_Styles__c text [note: 'length 131072']
+  s_c__Default__c boolean [not null, note: 'default false']
+  s_c__Default_Points_Usage__c varchar(255) [note: 'default store; options [store, store_group, any_store]']
+  s_c__Default_Timezone__c varchar(255) [note: 'options [Pacific/Kiritimati, Pacific/Apia, Pacific/Enderbury, Pacific/Fakaofo, Pacific/Tongatapu, Pacific/Chatham, Antarctica/McMurdo, Asia/Anadyr, Asia/Kamchatka, Pacific/Auckland, Pacific/Fiji, Pacific/Funafuti, Pacific/Kwajalein, Pacific/Majuro, Pacific/Nauru, Pacific/Tarawa, Pacific/Wake, Pacific/Wall...]']
+  s_c__Deliver_Vouchers_At_Order_Status__c varchar(255)
+  s_c__Deposit_Amount__c decimal(18,0)
+  s_c__Deposit_Points__c decimal(18,0)
+  s_c__Disable__c boolean [not null, note: 'default false']
+  s_c__Disabled_Content_Block_Id__c varchar(18)
+  s_c__Display_Price_In__c varchar(4099) [note: 'default currency; options [currency, points]']
+  s_c__Domain__c varchar(255)
+  s_c__Email_Logo_Id__c varchar(18)
+  s_c__Enable_Quotations__c boolean [not null, note: 'default false']
+  s_c__External_Javascripts__c text [note: 'length 131072']
+  s_c__Footer_Content_Block_Id__c varchar(18)
+  s_c__Footer_Menu_Id__c varchar(18)
+  s_c__Head_Content_Block_Id__c varchar(18)
+  s_c__Header_Content_Block_Id__c varchar(18)
+  s_c__Header_Menu_Id__c varchar(18)
+  s_c__Home_Page_Id__c varchar(18)
+  s_c__Invitation_Email_Template__c varchar(255)
+  s_c__Link__c varchar(255)
+  s_c__Locale__c varchar(255) [note: 'default en; options [en, zh_CN, zh_TW, da, nl, fi, fr, de, it, ja, ko, no, pt_BR, ru, es, es_MX, sv, th]']
+  s_c__Logo_Id__c varchar(18)
+  s_c__Mail_From_Address__c varchar(80)
+  s_c__Meta_Description__c text [note: 'length 2500']
+  s_c__Meta_Keywords__c varchar(255)
+  s_c__Meta_Title__c varchar(255)
+  s_c__Path__c varchar(80)
+  s_c__Pay_By_Account_Enabled__c boolean [not null, note: 'default false']
+  s_c__Points_Earned_With_Points_Ratio__c decimal(18,2)
+  s_c__Points_Expiry_Length__c decimal(18,0)
+  s_c__Points_Expiry_Unit__c varchar(255) [note: 'default week; options [month, week]']
+  s_c__POS_Order_Types__c varchar(255)
+  s_c__Preview_Store__c varchar(1300)
+  s_c__Pricebook_Id__c varchar(18)
+  s_c__Privacy_Banner_Markdown__c text [note: 'length 32768']
+  s_c__Privacy_Compliance_Enabled__c boolean [not null, note: 'default false']
+  s_c__Privacy_Settings_Markdown__c text [note: 'length 32768']
+  s_c__Product_Label_Downloads__c varchar(255)
+  s_c__Product_Label_Features__c varchar(255)
+  s_c__Product_Label_Specifications__c varchar(255)
+  s_c__Product_Label_Support__c varchar(255)
+  s_c__Product_Label_Warranty__c varchar(255)
+  s_c__Product_Placeholder_Id__c varchar(18)
+  s_c__Reset_Password_Email_Template__c varchar(255)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Setup_Complete__c boolean [not null, note: 'default false']
+  s_c__Shipping_Enabled__c boolean [not null, note: 'default false']
+  s_c__Social_Image_Id__c varchar(18)
+  s_c__Store_Group_Id__c varchar(18)
+  s_c__Tax_Inclusive__c boolean [not null, note: 'default false']
+  s_c__Tax_Provider_Id__c varchar(18)
+  s_c__Terms_Page_Id__c varchar(18)
+  s_c__Test_Mode__c boolean [not null, note: 'default true']
+  s_c__Theme__c varchar(255) [note: 'default clean; options [clean, bold]']
+  s_c__Theme_Id__c varchar(18)
+  s_c__Unique_Domain_Path__c varchar(255) [unique, note: 'External ID']
+  s_c__Voucher_Expiry_Length__c decimal(18,0)
+  s_c__Voucher_Expiry_Unit__c varchar(255) [note: 'default week; options [month, week]']
+  s_c__Zone_Id__c varchar(18)
+  SystemModstamp datetime
+}
+
+Table s_c__Store_Variable__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Available_In_Liquid__c boolean [not null, note: 'default false']
+  s_c__Key__c varchar(236) [not null]
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Unique_Store_Variable_Key__c varchar(255) [unique]
+  s_c__Value__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Style_Block__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default true']
+  s_c__Channels__c varchar(4099) [note: 'options [web, pos]']
+  s_c__Content__c text [note: 'length 131072']
+  s_c__Global__c boolean [not null, note: 'default true']
+  s_c__Media__c varchar(255) [note: 'default all; options [all, print, screen]']
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Url__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Subscription__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Balloon_Price__c decimal(18,2)
+  s_c__Billing_Delay_Length__c decimal(5,0)
+  s_c__Billing_Delay_Unit__c varchar(255) [note: 'default day; options [day, month]']
+  s_c__Cancelled_Date__c datetime
+  s_c__Charge_Payments__c boolean [not null, note: 'default true']
+  s_c__Contact_Id__c varchar(18) [not null]
+  s_c__Delinquent_Date__c datetime
+  s_c__Delinquent_Order_Id__c varchar(18)
+  s_c__Delinquent_Reason__c text [note: 'length 32768']
+  s_c__End_Date__c datetime
+  s_c__Full_Price__c decimal(18,2)
+  s_c__Last_Processed_At__c datetime
+  s_c__Last_Validation_At__c datetime
+  s_c__Next_Billing_Date__c datetime
+  s_c__Next_Renewal_Date__c datetime
+  s_c__Order_Id__c varchar(18) [not null]
+  s_c__Payment_Method_Id__c varchar(18)
+  s_c__Payment_Provider_Id__c varchar(18)
+  s_c__Payment_Source_Expires_At__c date
+  s_c__Payment_Source_Identifier__c varchar(255)
+  s_c__Payment_Token__c varchar(255)
+  s_c__Period_Count__c decimal(18,0)
+  s_c__Period_Length__c decimal(18,0)
+  s_c__Period_Price__c decimal(18,2) [not null]
+  s_c__Period_Type__c varchar(255) [note: 'default month; options [day, week, month, year]']
+  s_c__Product_Id__c varchar(18)
+  s_c__Renewal_Order_Date__c datetime
+  s_c__Renewal_Order_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Setup_Price__c decimal(18,2)
+  s_c__Skip_Processing__c boolean [not null, note: 'default false']
+  s_c__Start_Date__c datetime [not null]
+  s_c__Suspended_Date__c date
+  s_c__Type__c varchar(255) [note: 'default evergreen; options [evergreen, fixed]']
+  s_c__Validation_Error_Messages__c text [note: 'length 131072']
+  s_c__Validation_Status__c varchar(255) [note: 'options [valid, invalid]']
+  SystemModstamp datetime
+}
+
+Table s_c__Tax__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Based_On_Ship_Address__c boolean [not null, note: 'default true']
+  s_c__Display_Name__c varchar(80)
+  s_c__Effective_From__c date
+  s_c__Effective_To__c date
+  s_c__Rate__c decimal(18,2)
+  s_c__Rate_Percentage__c decimal(16,4)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Zone_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Taxonomy__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Store_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Theme__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Imported__c boolean [not null, note: 'default false']
+  s_c__Preview_theme__c varchar(1300)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Theme_Asset__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Key__c varchar(236) [not null]
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Theme_Id__c varchar(18) [not null]
+  s_c__Unique_Theme_Key__c varchar(255) [unique]
+  s_c__Url__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Theme_Locale__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Active__c boolean [not null, note: 'default false']
+  s_c__Code__c varchar(255) [not null, note: 'default en; options [en, zh_CN, zh_TW, da, nl, fi, fr, de, it, ja, ko, no, pt_BR, ru, es, es_MX, sv, th]']
+  s_c__Default__c boolean [not null, note: 'default false']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Theme_Id__c varchar(18) [not null]
+  s_c__Unique_Theme_Code__c varchar(255) [unique]
+  SystemModstamp datetime
+}
+
+Table s_c__Theme_Template__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Content__c text [note: 'length 131072']
+  s_c__Key__c varchar(236) [not null]
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Theme_Id__c varchar(18) [not null]
+  s_c__Unique_Theme_Key__c varchar(255) [unique]
+  SystemModstamp datetime
+}
+
+Table s_c__Theme_Variable__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Key__c varchar(236) [not null]
+  s_c__Theme_Id__c varchar(18) [not null]
+  s_c__Unique_Theme_Variable_Key__c varchar(255) [unique]
+  s_c__Value__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Trait__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Description__c text [note: 'length 255']
+  s_c__Display_Name__c varchar(255) [not null]
+  s_c__Product_Id__c varchar(18)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Trait_Category_Id__c varchar(18) [not null]
+  s_c__Trait_Type_Id__c varchar(18) [not null]
+  s_c__Trait_Value_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Table s_c__Trait_Category__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Display_As_Filter_Top_Level__c boolean [not null, note: 'default false']
+  s_c__Display_Name__c varchar(255) [not null]
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Trait_Type__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Display_As_Filter__c boolean [not null, note: 'default false']
+  s_c__Display_Name__c varchar(255) [not null]
+  s_c__Display_On_Product_Page__c boolean [not null, note: 'default false']
+  s_c__Position__c decimal(18,0)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Trait_Category_Id__c varchar(18) [not null]
+  s_c__Unit__c varchar(255) [note: 'options [millimetre, centimetre, metre, kilometre, gram, kilogram, metric ton, millilitre, litre, inch, foot, yard, mile, ounce, pound, short ton, teaspoon, tablespoon, cup, fluid ounce, quart, gallon, millisecond, second, hour, day, week, month, year, kilojoules, calories, colour, rgb code, hsv code]']
+  s_c__Value_Type__c varchar(255) [not null, note: 'default Text; options [Text, Number, Decimal, Currency, Percent, Checkbox, Date, Email, URL, Long Text Area Markdown]']
+  SystemModstamp datetime
+}
+
+Table s_c__Trait_Value__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Checkbox__c boolean [not null, note: 'default false']
+  s_c__Currency__c decimal(18,2)
+  s_c__Date__c date
+  s_c__Decimal__c decimal(18,6)
+  s_c__Display_Name__c varchar(255) [not null]
+  s_c__Email__c varchar(80)
+  s_c__Long_Text_Area_Markdown__c text [note: 'length 131072']
+  s_c__Number__c decimal(18,0)
+  s_c__Percent__c decimal(18,2)
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Text__c varchar(255)
+  s_c__Trait_Type_Id__c varchar(18) [not null]
+  s_c__URL__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Voucher__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastActivityDate date
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Activate_Before_Datetime__c datetime
+  s_c__Activated_At__c datetime
+  s_c__Activation_Code__c varchar(80)
+  s_c__Asset_Id__c varchar(18)
+  s_c__Code__c varchar(80) [unique]
+  s_c__Email_Fields__c varchar(4099) [note: 'options [code, activation_code, pin]']
+  s_c__Expires_At__c datetime
+  s_c__Opening_Balance__c decimal(18,2) [not null]
+  s_c__Order_Item_Id__c varchar(18)
+  s_c__Pin__c varchar(80)
+  s_c__Product_Id__c varchar(18)
+  s_c__Recipient_Id__c varchar(18)
+  s_c__Resend_Email__c boolean [not null, note: 'default true']
+  s_c__Status__c varchar(255) [note: 'options [pending, active, cancelled, locked]']
+  s_c__Store_Id__c varchar(18) [not null]
+  s_c__Usage__c varchar(255) [not null, note: 'default store; options [store, store_group, any_store]']
+  SystemModstamp datetime
+}
+
+Table s_c__Web_Domain__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Active__c boolean [not null, note: 'default false']
+  s_c__Domain_Name__c varchar(255) [not null]
+  s_c__Message__c text [note: 'length 131072']
+  s_c__Status__c varchar(255) [note: 'default pending; options [pending, enqueued, processing, success, failed]']
+  s_c__Target__c varchar(255)
+  SystemModstamp datetime
+}
+
+Table s_c__Zone__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  OwnerId varchar(18) [not null]
+  s_c__Match__c varchar(255) [note: 'default loose; options [loose, strict]']
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  SystemModstamp datetime
+}
+
+Table s_c__Zone_Country__c {
+  Id varchar(18) [pk]
+  CreatedById varchar(18)
+  CreatedDate datetime
+  IsDeleted boolean [note: 'default false']
+  LastModifiedById varchar(18)
+  LastModifiedDate datetime
+  LastReferencedDate datetime
+  LastViewedDate datetime
+  Name varchar(80)
+  s_c__Country_Id__c varchar(18) [not null]
+  s_c__sC_Id__c varchar(36) [unique, note: 'External ID']
+  s_c__Zone_Id__c varchar(18) [not null]
+  SystemModstamp datetime
+}
+
+Ref: Account.s_c__Location_Social_Image_Id__c > s_c__Media__c.Id
+Ref: Account.s_c__Logo_Id__c > s_c__Media__c.Id
+Ref: Account.s_c__Pricebook_Id__c > Pricebook2.Id
+Ref: Contact.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: Order.BillToContactId > Contact.Id
+Ref: Order.s_c__Collection_Point_Id__c > s_c__Collection_Point__c.Id
+Ref: Order.s_c__Contact_Id__c > Contact.Id
+Ref: Order.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: Order.s_c__Subscription_Order_Id__c > Order.Id
+Ref: Order.ShipToContactId > Contact.Id
+Ref: OrderItem.OrderId > Order.Id
+Ref: OrderItem.PricebookEntryId > PricebookEntry.Id
+Ref: OrderItem.s_c__Delivery_Window_Id__c > s_c__Delivery_Window__c.Id
+Ref: OrderItem.s_c__Linked_Order_Item_Id__c > OrderItem.Id
+Ref: OrderItem.s_c__Shipment_Id__c > s_c__Shipment__c.Id
+Ref: OrderItem.s_c__Stock_Level_Id__c > s_c__Stock_Level__c.Id
+Ref: OrderItem.s_c__Subscription_Id__c > s_c__Subscription__c.Id
+Ref: Pricebook2.s_c__Tax_Zone_Id__c > s_c__Zone__c.Id
+Ref: PricebookEntry.Pricebook2Id > Pricebook2.Id
+Ref: PricebookEntry.Product2Id > Product2.Id
+Ref: PricebookEntry.s_c__Tax_Zone_Id__c > s_c__Zone__c.Id
+Ref: Product2.s_c__Brand_Id__c > Account.Id
+Ref: Product2.s_c__Placeholder_For_Id__c > Product2.Id
+Ref: Product2.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Article__c.s_c__Hero_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Article__c.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Article__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Article_Category__c.s_c__Parent_Category_Id__c > s_c__Article_Category__c.Id
+Ref: s_c__Article_Category__c.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Article_Category__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Articles_Article_Categories__c.s_c__Article_Id__c > s_c__Article__c.Id
+Ref: s_c__Articles_Article_Categories__c.s_c__Category_Id__c > s_c__Article_Category__c.Id
+Ref: s_c__Cart__c.s_c__Account_Id__c > Account.Id
+Ref: s_c__Cart__c.s_c__Collection_Point_Id__c > s_c__Collection_Point__c.Id
+Ref: s_c__Cart__c.s_c__Collection_Point_Stock_Location_Id__c > s_c__Stock_Location__c.Id
+Ref: s_c__Cart__c.s_c__Contact_Id__c > Contact.Id
+Ref: s_c__Cart__c.s_c__Order_Id__c > Order.Id
+Ref: s_c__Cart__c.s_c__Pricebook_Id__c > Pricebook2.Id
+Ref: s_c__Cart__c.s_c__Promotion_Id__c > s_c__Promotion__c.Id
+Ref: s_c__Cart__c.s_c__Ship_To_Account_Id__c > Account.Id
+Ref: s_c__Cart__c.s_c__Ship_To_Contact_Id__c > Contact.Id
+Ref: s_c__Cart__c.s_c__Shipping_Rate_Id__c > s_c__Shipping_Rate__c.Id
+Ref: s_c__Cart__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Cart_Item__c.s_c__Cart_Id__c > s_c__Cart__c.Id
+Ref: s_c__Cart_Item__c.s_c__Delivery_Window_Id__c > s_c__Delivery_Window__c.Id
+Ref: s_c__Cart_Item__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Collection_Point__c.s_c__Stock_Location_Id__c > s_c__Stock_Location__c.Id
+Ref: s_c__Collection_Point__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Collection_Point__c.s_c__Zone_Id__c > s_c__Zone__c.Id
+Ref: s_c__Content_Block__c.s_c__Document_Id__c > s_c__Media__c.Id
+Ref: s_c__Content_Block__c.s_c__File_Id__c > s_c__Media__c.Id
+Ref: s_c__Content_Block__c.s_c__Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Content_Block__c.s_c__Media_Id__c > s_c__Media__c.Id
+Ref: s_c__Content_Block__c.s_c__Video_Id__c > s_c__Media__c.Id
+Ref: s_c__Content_Blocks_Articles__c.s_c__Article_Id__c > s_c__Article__c.Id
+Ref: s_c__Content_Blocks_Articles__c.s_c__Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Children__c.s_c__Child_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Children__c.s_c__Parent_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Pages__c.s_c__Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Pages__c.s_c__Page_Id__c > s_c__Page__c.Id
+Ref: s_c__Content_Blocks_Product_Categories__c.s_c__Category_Id__c > s_c__Product_Category__c.Id
+Ref: s_c__Content_Blocks_Product_Categories__c.s_c__Cntnt_Blk_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Products__c.s_c__Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Content_Blocks_Products__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Content_Change_Field__c.s_c__Content_Change_Record_Id__c > s_c__Content_Change_Record__c.Id
+Ref: s_c__Content_Change_Record__c.s_c__Content_Change_Id__c > s_c__Content_Change__c.Id
+Ref: s_c__Delivery_Window__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Delivery_Window__c.s_c__Zone_Id__c > s_c__Zone__c.Id
+Ref: s_c__Form__c.s_c__Success_Page_Id__c > s_c__Page__c.Id
+Ref: s_c__Locale_Translation__c.s_c__Theme_Locale_Id__c > s_c__Theme_Locale__c.Id
+Ref: s_c__Menu__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Menu_Item__c.s_c__Article_Category_Id__c > s_c__Article_Category__c.Id
+Ref: s_c__Menu_Item__c.s_c__Article_Id__c > s_c__Article__c.Id
+Ref: s_c__Menu_Item__c.s_c__Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Menu_Item__c.s_c__Menu_Id__c > s_c__Menu__c.Id
+Ref: s_c__Menu_Item__c.s_c__Page_Id__c > s_c__Page__c.Id
+Ref: s_c__Menu_Item__c.s_c__Parent_Id__c > s_c__Menu_Item__c.Id
+Ref: s_c__Menu_Item__c.s_c__Product_Category_Id__c > s_c__Product_Category__c.Id
+Ref: s_c__Menu_Item__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Page__c.s_c__Parent_Id__c > s_c__Page__c.Id
+Ref: s_c__Page__c.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Page__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Payment__c.s_c__Linked_Payment_Id__c > s_c__Payment__c.Id
+Ref: s_c__Payment__c.s_c__Order_Id__c > Order.Id
+Ref: s_c__Payment__c.s_c__Payment_Provider_Id__c > s_c__Payment_Provider__c.Id
+Ref: s_c__Payment__c.s_c__Surcharge_Product_Id__c > Product2.Id
+Ref: s_c__Payment_Provider__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Payment_Provider__c.s_c__Surcharge_Product_Id__c > Product2.Id
+Ref: s_c__Product_Category__c.s_c__Media_Id__c > s_c__Media__c.Id
+Ref: s_c__Product_Category__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Product_Category__c.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Product_Category__c.s_c__Taxonomy_Id__c > s_c__Taxonomy__c.Id
+Ref: s_c__Product_Media__c.s_c__Media_Id__c > s_c__Media__c.Id
+Ref: s_c__Product_Media__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Product_Tax__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Product_Tax__c.s_c__Tax_Id__c > s_c__Tax__c.Id
+Ref: s_c__Product_Variant__c.s_c__Master_Product_Id__c > Product2.Id
+Ref: s_c__Product_Variant__c.s_c__Variant_Product_Id__c > Product2.Id
+Ref: s_c__Products_Product_Categories__c.s_c__Category_Id__c > s_c__Product_Category__c.Id
+Ref: s_c__Products_Product_Categories__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Promotion__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Related_Article__c.s_c__Child_Id__c > s_c__Article__c.Id
+Ref: s_c__Related_Article__c.s_c__Parent_Id__c > s_c__Article__c.Id
+Ref: s_c__Related_Page__c.s_c__Child_Id__c > s_c__Page__c.Id
+Ref: s_c__Related_Page__c.s_c__Parent_Id__c > s_c__Page__c.Id
+Ref: s_c__Route_Mapping__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Script_Block__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Shipment__c.s_c__Order_Id__c > Order.Id
+Ref: s_c__Shipment__c.s_c__Ship_To_Account_Id__c > Account.Id
+Ref: s_c__Shipment__c.s_c__Ship_To_Contact_Id__c > Contact.Id
+Ref: s_c__Shipment__c.s_c__Shipping_Rate_Id__c > s_c__Shipping_Rate__c.Id
+Ref: s_c__Shipment__c.s_c__Stock_Location_Id__c > s_c__Stock_Location__c.Id
+Ref: s_c__Shipping_Rate__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Shipping_Rate__c.s_c__Zone_Id__c > s_c__Zone__c.Id
+Ref: s_c__Stock_Level__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Stock_Level__c.s_c__Stock_Location_Id__c > s_c__Stock_Location__c.Id
+Ref: s_c__Stock_Location__c.s_c__Country_Id__c > s_c__Country__c.Id
+Ref: s_c__Stock_Location__c.s_c__Media_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Body_Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Store__c.s_c__Category_Placeholder_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Disabled_Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Store__c.s_c__Email_Logo_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Footer_Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Store__c.s_c__Footer_Menu_Id__c > s_c__Menu__c.Id
+Ref: s_c__Store__c.s_c__Head_Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Store__c.s_c__Header_Content_Block_Id__c > s_c__Content_Block__c.Id
+Ref: s_c__Store__c.s_c__Header_Menu_Id__c > s_c__Menu__c.Id
+Ref: s_c__Store__c.s_c__Home_Page_Id__c > s_c__Page__c.Id
+Ref: s_c__Store__c.s_c__Logo_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Pricebook_Id__c > Pricebook2.Id
+Ref: s_c__Store__c.s_c__Product_Placeholder_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Social_Image_Id__c > s_c__Media__c.Id
+Ref: s_c__Store__c.s_c__Terms_Page_Id__c > s_c__Page__c.Id
+Ref: s_c__Store__c.s_c__Theme_Id__c > s_c__Theme__c.Id
+Ref: s_c__Store__c.s_c__Zone_Id__c > s_c__Zone__c.Id
+Ref: s_c__Store_Variable__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Style_Block__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Subscription__c.s_c__Contact_Id__c > Contact.Id
+Ref: s_c__Subscription__c.s_c__Delinquent_Order_Id__c > Order.Id
+Ref: s_c__Subscription__c.s_c__Order_Id__c > Order.Id
+Ref: s_c__Subscription__c.s_c__Payment_Provider_Id__c > s_c__Payment_Provider__c.Id
+Ref: s_c__Subscription__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Subscription__c.s_c__Renewal_Order_Id__c > Order.Id
+Ref: s_c__Tax__c.s_c__Zone_Id__c > s_c__Zone__c.Id
+Ref: s_c__Taxonomy__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Theme_Asset__c.s_c__Theme_Id__c > s_c__Theme__c.Id
+Ref: s_c__Theme_Locale__c.s_c__Theme_Id__c > s_c__Theme__c.Id
+Ref: s_c__Theme_Template__c.s_c__Theme_Id__c > s_c__Theme__c.Id
+Ref: s_c__Theme_Variable__c.s_c__Theme_Id__c > s_c__Theme__c.Id
+Ref: s_c__Trait__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Trait__c.s_c__Trait_Category_Id__c > s_c__Trait_Category__c.Id
+Ref: s_c__Trait__c.s_c__Trait_Type_Id__c > s_c__Trait_Type__c.Id
+Ref: s_c__Trait__c.s_c__Trait_Value_Id__c > s_c__Trait_Value__c.Id
+Ref: s_c__Trait_Type__c.s_c__Trait_Category_Id__c > s_c__Trait_Category__c.Id
+Ref: s_c__Trait_Value__c.s_c__Trait_Type_Id__c > s_c__Trait_Type__c.Id
+Ref: s_c__Voucher__c.s_c__Order_Item_Id__c > OrderItem.Id
+Ref: s_c__Voucher__c.s_c__Product_Id__c > Product2.Id
+Ref: s_c__Voucher__c.s_c__Recipient_Id__c > Contact.Id
+Ref: s_c__Voucher__c.s_c__Store_Id__c > s_c__Store__c.Id
+Ref: s_c__Zone_Country__c.s_c__Country_Id__c > s_c__Country__c.Id
+Ref: s_c__Zone_Country__c.s_c__Zone_Id__c > s_c__Zone__c.Id
