@@ -193,20 +193,30 @@ know which one applies to what you changed:
 
 ---
 
-## 6. Turning this into tooling (optional)
+## 6. Tooling — `scripts/import_site.py`
 
-A partner or agent can run this playbook interactively with just §1–§5. To make it repeatable at
-scale, the natural scripts to build — each a thin layer over the two `sf` commands (see
-`CLAUDE.md`), driven by the staged `catalog.json` — are:
+You can run this playbook by hand, but the build side (everything from §2 onward) is automated by
+**`scripts/import_site.py`** — an idempotent, dry-run-by-default orchestrator that imports a staged
+`site.json` into an **existing store** under a `/{prefix}` namespace (target C; target B is the same
+with the site's paths at the root). It bakes in every §3 consideration by default (Available_On
+hold-then-flip, `Charge_Subscription=false` for buy products, per-PBE button text, prefixed
+org-wide-unique keys, `.{prefix}`-scoped CSS, and the new `s_c__Route_Mapping__c` step).
 
-- `scrape-site.py` — source URL → `catalog.json` (direct fetch, headless-Chrome fallback).
-- `build-store.py` — store → taxonomy → categories → products → PBEs → junctions, applying every
-  §3 consideration by default (Available_On past, Charge_Subscription false, buy-button text, backorderable).
-- `build-media.py` — import product/category imagery (HEAD-verify first).
-- `build-traits.py` — extracted variant axes → left-side filters.
-- `build-home.py` — content blocks + homepage.
-- A short **runbook** noting the one deferrable console-side task: swapping placeholder imagery
-  for properly-uploaded **theme assets** (§4) as a post-launch optimization.
+```
+python3 scripts/import_site.py --site site.json                    # dry run (prints the plan)
+python3 scripts/import_site.py --site site.json --execute           # write (content hidden)
+python3 scripts/import_site.py --site site.json --execute --go-live # write + publish + nav
+python3 scripts/import_site.py --site site.json --rollback --execute # remove the import
+```
 
-Keep each script idempotent (query-before-create) and reading the DBML for field names, so it
-survives schema changes and re-runs cleanly.
+- The input contract is documented in [`SITE_SCHEMA.md`](SITE_SCHEMA.md); a worked example is in
+  [`examples/site.example.json`](examples/site.example.json).
+- Phases (`namespace → media → categories → catalog → traits → articles → content → pages → routes →
+  theme → menu`) are each idempotent and independently runnable with `--only` / `--from`.
+- Shared `sf` helpers live in [`scripts/lib.py`](scripts/lib.py) (vendored from
+  `../site-migration/scripts/lib.py`).
+
+**Still your job:** producing `site.json` (scraping is site-specific — see §1), and the one
+deferrable console-side task of swapping placeholder imagery for properly-uploaded **theme assets**
+(§4) as a post-launch optimization. For a brand-new store on its own domain (target A), follow §2
+directly rather than this tool.

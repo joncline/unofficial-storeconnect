@@ -1,0 +1,70 @@
+{
+  "store": { "org": "my-org", "path": "shop" },
+  "prefix": "outlet",
+  "label": "Outlet",
+  "currency": "AUD",
+  "hold_until": "2999-01-01T00:00:00Z",
+  "css": ".product-card__title { font-weight: 700; }",
+
+  "media": [
+    { "key": "red-shoe", "url": "https://example.com/img/red-shoe.jpg", "alt": "Red running shoe" },
+    { "key": "sale-hero", "url": "https://example.com/img/sale-hero.jpg", "alt": "Outlet sale banner" }
+  ],
+
+  "categories": [
+    { "key": "sale", "name": "Sale", "path": "sale", "position": 1, "hero": "sale-hero",
+      "description": "Clearance stock, while it lasts." },
+    { "key": "sale-shoes", "name": "Shoes", "path": "shoes", "parent": "sale", "position": 1 }
+  ],
+
+  "products": [
+    {
+      "key": "red-shoe",
+      "code": "SHOE-RED-10",
+      "slug": "red-running-shoe",
+      "name": "Red Running Shoe",
+      "description": "Lightweight road-running shoe, end-of-line colourway.",
+      "purchase_type": "buy",
+      "categories": ["sale-shoes"],
+      "primary_category": "sale-shoes",
+      "prices": [ { "price": 49.0, "buy_button_text": "Add to Cart" } ],
+      "media": ["red-shoe"],
+      "hero": "red-shoe",
+      "traits": { "Colour": "Red", "Size": "10" }
+    }
+  ],
+
+  "article_categories": [
+    { "key": "news", "name": "News", "path": "news" }
+  ],
+  "articles": [
+    { "key": "launch", "slug": "outlet-launch", "title": "The Outlet is open",
+      "path": "outlet-launch", "body_markdown": "We just opened our clearance outlet.",
+      "categories": ["news"], "hero": "sale-hero" }
+  ],
+
+  "content_blocks": [
+    { "key": "sale-hero-block", "identifier": "sale-hero", "template": "image_text_overlay",
+      "title": "Up to 50% off", "content": "End-of-line stock, while it lasts.", "image": "sale-hero" },
+    { "key": "sale-featured", "identifier": "sale-featured", "template": "featured_products",
+      "title": "Outlet picks", "featured_products": ["red-shoe"] }
+  ],
+
+  "pages": [
+    { "key": "about-outlet", "slug": "about", "title": "About the Outlet", "path": "about",
+      "body_markdown": "Our outlet carries end-of-line and clearance stock." },
+    { "key": "specials", "slug": "specials", "title": "This week's specials", "path": "specials",
+      "blocks": ["sale-hero-block", "sale-featured"] }
+  ],
+
+  "redirects": [
+    { "from": "/clearance", "to_key": "sale", "status_code": "301" },
+    { "from": "/shoes-on-sale", "to_key": "sale-shoes", "status_code": "301" }
+  ],
+
+  "menu": {
+    "attach_to": "header",
+    "label": "Outlet",
+    "target": { "type": "category", "key": "sale" }
+  }
+}

@@ -87,15 +87,28 @@ Never use `sf org display` tokens in raw `curl` — they expire mid-run; `sf api
 `sf data query` refresh auth for you. Full detail (schema-reading, considerations) is in `CLAUDE.md` and
 `PLAYBOOK.md`.
 
-## Building tooling on top (optional)
+## Automated import — `scripts/import_site.py`
 
-The playbook can be run interactively as-is. To make it repeatable at scale, `PLAYBOOK.md` §6
-sketches the natural scripts — `scrape-site.py`, `build-store.py`, `build-media.py`,
-`build-traits.py`, `build-home.py` — each a thin, idempotent layer over the two `sf` commands,
-driven by a staged `catalog.json` and reading the DBML for field names.
+The build side of the playbook is automated. **`scripts/import_site.py`** imports a staged
+`site.json` into an **existing store** under a `/{prefix}` namespace — idempotent, dry-run by
+default, prefix-identifiable for rollback:
+
+```bash
+python3 scripts/import_site.py --site site.json                    # dry run (prints the plan)
+python3 scripts/import_site.py --site site.json --execute           # write (content hidden)
+python3 scripts/import_site.py --site site.json --execute --go-live # write + publish + nav
+python3 scripts/import_site.py --site site.json --rollback --execute # remove the import
+```
+
+The input contract is [`SITE_SCHEMA.md`](SITE_SCHEMA.md); a worked example is
+[`examples/site.example.json`](examples/site.example.json). Producing `site.json` (scraping) stays a
+separate, site-specific step (see `PLAYBOOK.md §1`); for a brand-new store on its own domain, follow
+`PLAYBOOK.md §2` instead of this tool.
 
 ## Docs
 
 - `CLAUDE.md` — agent brief: prerequisites, the two `sf` commands, how to read the schema.
-- `PLAYBOOK.md` — the full step-by-step process and field-level considerations.
+- `PLAYBOOK.md` — the full step-by-step process and field-level considerations (§6 = the tooling).
+- `SITE_SCHEMA.md` — the `site.json` input contract for `import_site.py`.
 - `StoreConnect Schema.dbml` — the StoreConnect data-model schema (source of truth for fields).
+- `scripts/` — `import_site.py` (orchestrator) + `lib.py` (vendored `sf` helpers).
