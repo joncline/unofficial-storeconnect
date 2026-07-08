@@ -3,10 +3,10 @@
 Context for an AI agent working in this folder. The goal: **replicate a
 StoreConnect store from one org into another** (or copy a store within the same
 org) — catalog, categories, media, content, theme, and POS — using the `sf` CLI.
-Read this first; it front-loads the data model and gotchas so you **don't need to
-re-run `sf sobject describe`** on the orgs. Full field tables live in
-[`scripts/sc-objects.md`](scripts/sc-objects.md); the ordered procedure is
-[`docs/site-migration-runbook.md`](docs/site-migration-runbook.md).
+Read this first; it front-loads the data model and considerations so you **don't need
+to re-run `sf sobject describe`** on the orgs. Full field tables + operational
+considerations live in [`scripts/StoreConnect Schema.dbml`](scripts/StoreConnect%20Schema.dbml);
+the ordered procedure is [`docs/site-migration-runbook.md`](docs/site-migration-runbook.md).
 
 ## Your workflow when asked to migrate / copy a store
 
@@ -153,7 +153,7 @@ picklist values) are still reused, not duplicated.
   `migrate-media,provision-content-templates,deploy-store-content,provision-pos,`
   `provision-store-user-roles}.py` — the ordered steps.
 - `scripts/lib.py` — shared `sf` query/write helpers (`_sf_rest`).
-- `scripts/sc-objects.md` — full per-object field reference (from `describe`).
+- `scripts/StoreConnect Schema.dbml` — full schema + operational considerations reference.
 - `docs/solution-design.md` — detailed design: per-script behavior, idempotency keys,
   reuse-vs-create, same-org vs cross-org. Read this before introspecting the scripts.
 - `docs/site-migration-runbook.md` — the ordered runbook + gotchas.

@@ -150,7 +150,8 @@ end — the orchestrator runs exactly these, in this order:
 
 `scripts/backup-store.py` captures a source store into a local backup;
 `scripts/lib.py` holds the shared `sf` query/write helpers;
-`scripts/sc-objects.md` is a StoreConnect object/field reference.
+`scripts/StoreConnect Schema.dbml` is the StoreConnect schema + operational
+considerations reference.
 
 ## Same-org store → store copy
 

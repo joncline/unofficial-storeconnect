@@ -20,8 +20,12 @@ The end-to-end process of turning a live website into a StoreConnect storefront:
 source catalog + imagery, then building — in dependency order — the store record, taxonomy,
 product categories, products + PricebookEntries, product/category media, inventory + suppliers,
 left-side trait filters, content blocks, the homepage, and storefront styling. Plus the
-field-level gotchas that otherwise cost the most time, and how changes become visible (there is
+field-level considerations that otherwise cost the most time, and how changes become visible (there is
 **no** store-wide "Publish" action).
+
+The import can target a **new store on its own domain** (the default) or fold the site **into an
+existing store** — either mirrored at the root or under a subpath prefix. It's the same build with
+a different `Path` per record; decide the target up front (`PLAYBOOK.md` §0).
 
 ## Working with an AI assistant
 
@@ -34,7 +38,7 @@ so the agent can **read, not introspect**.
    the schema. (Claude Code loads it automatically when you open this folder; for other tools,
    point the agent at it explicitly.)
 2. **`PLAYBOOK.md`** — the step-by-step process: source-site extraction, the 14-step build order,
-   the field-level gotchas table, theme/styling via store-record fields, and the make-it-visible
+   the field-level considerations table, theme/styling via store-record fields, and the make-it-visible
    model.
 3. **`StoreConnect Schema.dbml`** — the authoritative field-level data model (65 tables, 161
    relationships). The agent looks up each object here for exact field names, picklist options,
@@ -80,7 +84,7 @@ sf api request rest "/services/data/v62.0/sobjects/Product2" --method POST --tar
 ```
 
 Never use `sf org display` tokens in raw `curl` — they expire mid-run; `sf api request rest` /
-`sf data query` refresh auth for you. Full detail (schema-reading, gotchas) is in `CLAUDE.md` and
+`sf data query` refresh auth for you. Full detail (schema-reading, considerations) is in `CLAUDE.md` and
 `PLAYBOOK.md`.
 
 ## Building tooling on top (optional)
@@ -93,5 +97,5 @@ driven by a staged `catalog.json` and reading the DBML for field names.
 ## Docs
 
 - `CLAUDE.md` — agent brief: prerequisites, the two `sf` commands, how to read the schema.
-- `PLAYBOOK.md` — the full step-by-step process and field-level gotchas.
+- `PLAYBOOK.md` — the full step-by-step process and field-level considerations.
 - `StoreConnect Schema.dbml` — the StoreConnect data-model schema (source of truth for fields).

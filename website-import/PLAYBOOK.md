@@ -6,6 +6,46 @@ by step.
 
 ---
 
+## 0. Import target — decide this first
+
+Before building, answer one question: **where does the imported site live?** It changes a handful
+of steps below and nothing else — the build order is the same either way.
+
+| Target | Store record | Paths | When |
+|---|---|---|---|
+| **A. New store + new domain** | **Create** `s_c__Store__c` (this doc's default) | bare source paths on a fresh store | the site becomes its own StoreConnect store |
+| **B. Existing store, at the root** | **Select** the existing store | mirror source paths **verbatim** at the main domain | fold the site into a live store's top level |
+| **C. Existing store, under a subpath** | **Select** the existing store | **prefix** every path (`{prefix}/…`) | add the site as a section of a live store |
+
+**The mechanism is identical across all three — only the `Path` string differs** (fresh, bare, or
+prefixed), so there is no separate runbook: follow §2 and apply the "into an existing store" notes
+where marked. `Path` is the router — the storefront resolves `https://<domain>/<s_c__Path__c>` for
+every content record.
+
+**The decisive consideration (B vs. C): collision.** `s_c__Unique_Store_Path__c` (pages / articles
+/ article-categories) and `s_c__Unique_Taxonomy_Path__c` (product-categories) are hard unique
+constraints. A **subpath prefix (C) guarantees no collisions**; **root (B) requires the source
+paths be disjoint** from what the existing store already serves — any duplicate path fails the
+insert. Confirm B vs. C with the requester before writing.
+
+**Whole-site (not just catalog) mirroring.** To reproduce an entire site's information
+architecture, note that each content type carries its own `Path` (the URL) *and* a separate parent
+pointer (the tree) — and they differ by type:
+
+| Source thing | SC record | URL driver | Tree driver |
+|---|---|---|---|
+| Static page | `s_c__Page__c` | `s_c__Path__c` | `s_c__Parent_Id__c` (self-nest) |
+| Blog / news post | `s_c__Article__c` | `s_c__Path__c` | none — placed via `s_c__Articles_Article_Categories__c` |
+| Blog section / topic | `s_c__Article_Category__c` | `s_c__Path__c` | `s_c__Parent_Category_Id__c` (self-nest) |
+| Shop category | `s_c__Product_Category__c` | `s_c__Path__c` | `s_c__Product_Category_Hierarchy__c` junction |
+
+Crawl the source into a URL→record map, then create records **parent-first**, writing each source
+URL path into the matching record's `Path`. Use `s_c__Route_Mapping__c` (`From`→`To`, `Status_Code`
+`301`/`302`/`rewrite`) only for URLs that **change** or for legacy aliases — matching paths are
+already served by `Path`.
+
+---
+
 ## 1. Source-site extraction
 
 Getting product/content data out of the source website.
@@ -45,14 +85,41 @@ Everything is idempotent (query-then-create).
 14. Make it visible       bump Cache_Version; let search reindex; theme assets = follow-up (§5)
 ```
 
+The order above is **target A (new store)**. **Into an existing store (targets B & C)**, only these
+steps change — everything else is identical:
+
+- **1. Store → select, don't create.** Capture the existing store's `Id`, `s_c__Taxonomy_Id__c`,
+  `s_c__Pricebook_Id__c`, theme, domain, and menus. Never set `Path` / domain / `s_c__Default__c`.
+- **2. Taxonomy → skip (reuse the store's).** For target **C**, create one **root
+  `s_c__Product_Category__c`** as the `{prefix}` namespace and nest the imported tree beneath it.
+- **3–7. Products / PBEs / media →** attach to the **existing** pricebook (currency must match). For
+  **C**, **prefix** every org-wide-unique key: `ProductCode` / `s_c__Slug__c`, media
+  `s_c__Identifier__c`, and content-block `s_c__Identifier__c` (the #1 collision risk).
+- **10. Traits →** reuse the store's existing `Trait_Category` / `Trait_Type` where present.
+- **12. Pages →** for **C**, create a `{prefix}` landing page (no parent) and hang imported pages
+  off it via `s_c__Parent_Id__c` with prefixed slugs; add `s_c__Route_Mapping__c` rows for clean
+  URLs / source redirects.
+- **13. Theme → reuse, don't fork.** Append CSS to the store's `s_c__Custom_Styles__c`
+  (marker-wrapped) **scoped under a `.{prefix}` wrapper** so rules can't restyle the parent site.
+- **14. Make visible →** bump the **existing** store's `s_c__Cache_Version__c` and add one
+  `s_c__Menu_Item__c` to its header / footer pointing at the landing page or root category.
+- **Live-store safety:** you're writing into production — keep imports at a **future
+  `s_c__Available_On__c`** (or unpublished) until complete, and keep everything prefix-identifiable
+  for clean rollback.
+- **Shared by design:** an existing-store import inherits the store's cart, checkout, customers,
+  and POS — it's a *unified* store, not an isolated one. Confirm that's what the requester wants.
+
+This is the same `--suffix` namespacing that `../site-migration/scripts/deploy-store-content.py`
+already implements for same-org copies — reference it rather than reinventing.
+
 ---
 
-## 3. Field-level gotchas (the ones that cost time)
+## 3. Field-level considerations (the ones that cost time)
 
 Look each object up in the DBML for the full field set; these are the traps the schema alone
 won't warn you about.
 
-| Concern | Field / object | Gotcha |
+| Concern | Field / object | Consideration |
 |---|---|---|
 | Store URL | `s_c__Store__c.s_c__Path__c` | Package auto-derives Code/Domain/Link on create; **you** set Path. A store with **no taxonomy 404s** even with theme+home+path set — always create the taxonomy (step 2). |
 | Product visibility | `Product2.s_c__Available_On__c` | Must be a **past** date or the product is invisible (no card, empty listings). Set e.g. `2025-01-01`. |
@@ -134,7 +201,7 @@ scale, the natural scripts to build — each a thin layer over the two `sf` comm
 
 - `scrape-site.py` — source URL → `catalog.json` (direct fetch, headless-Chrome fallback).
 - `build-store.py` — store → taxonomy → categories → products → PBEs → junctions, applying every
-  §3 gotcha by default (Available_On past, Charge_Subscription false, buy-button text, backorderable).
+  §3 consideration by default (Available_On past, Charge_Subscription false, buy-button text, backorderable).
 - `build-media.py` — import product/category imagery (HEAD-verify first).
 - `build-traits.py` — extracted variant axes → left-side filters.
 - `build-home.py` — content blocks + homepage.

@@ -7,7 +7,7 @@ AI re-introspect the code** — then, if you want, ask an AI to confirm a specif
 claim here against the actual script.
 
 - **Procedure (how to run, in order):** [`site-migration-runbook.md`](site-migration-runbook.md)
-- **Field-level object reference:** [`../scripts/sc-objects.md`](../scripts/sc-objects.md)
+- **Field-level object reference:** [`../scripts/StoreConnect Schema.dbml`](../scripts/StoreConnect%20Schema.dbml) (schema + operational considerations)
 - **Homepage content model:** [`content-block-and-catalog-model.md`](content-block-and-catalog-model.md)
 - **Agent orientation:** [`../CLAUDE.md`](../CLAUDE.md)
 

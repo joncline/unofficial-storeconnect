@@ -61,6 +61,7 @@ create rejects a listed field, confirm live with `sf sobject describe --sobject 
 
 ## Next: `PLAYBOOK.md`
 
-The step-by-step process — source-site extraction, the 14-step build order, the field-level
-gotchas table, theme/styling via store-record fields, and how changes become visible (there is
-**no** store-wide "Publish"). Read it as you work, step by step.
+The step-by-step process — the up-front **import-target decision** (§0: new store vs. into an
+existing store, at the root or under a subpath), source-site extraction, the 14-step build order,
+the field-level considerations table, theme/styling via store-record fields, and how changes become
+visible (there is **no** store-wide "Publish"). Read it as you work, step by step.

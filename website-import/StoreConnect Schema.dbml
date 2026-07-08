@@ -1,5 +1,136 @@
-// StoreConnect Schema
-// Generated: 2026-07-06
+// StoreConnect Schema + Operational Considerations
+// Generated: 2026-07-06  ·  Considerations merged: 2026-07-08
+//
+// ============================================================================
+// OPERATIONAL CONSIDERATIONS  (read before creating/migrating records)
+// ============================================================================
+// The schema below is the field-level map; this block is the "why / watch-out"
+// that the schema can't express. Per-object practical notes, the objects this
+// generated subset omits, and resume-check query patterns are folded in below.
+//
+// --- CROSS-CUTTING / BEHAVIORAL ---------------------------------------------
+// * NO store-wide "Publish". A store is live the moment s_c__Store__c has a Path.
+//   Visibility is governed by the separate mechanisms below, not one button.
+// * CDN / render cache: the storefront (*.storeconnect.app) is edge-cached.
+//   Store-record edits (Global CSS, menus, logo) surface after bumping
+//   s_c__Store__c.s_c__Cache_Version__c. (Confirm live whether the bump alone
+//   busts the cache or a hard refresh / short wait is also needed.)
+// * Search reindex: category listings + search read from an index, not live SOQL,
+//   so API-created products lag the record until the index refreshes (periodic).
+// * Async media import: s_c__Media__c.s_c__Import_Url__c is fetched/processed
+//   AFTER insert; s_c__Url__c (the CDN URL) is written back later.
+// * Mapped CUSTOM objects return 0 rows in Liquid until a record-triggered Flow
+//   calls the managed invocable "StoreConnect: Sync Record Changes". A Custom Data
+//   Mapping only registers the schema; pre-existing rows must be re-saved once to
+//   fire the sync.
+// * New Custom Data Mappings can take minutes-to-hours before the storefront stops
+//   returning "undefined variable" for {% query %}. Do not pivot early.
+// * {% query %} only sees rows created AFTER the mapping + flow existed.
+// * A s_c__Page__c record OVERRIDES the theme template for its slug; delegate back
+//   to the snippet with {%- render "..." -%} if you still want the theme layout.
+// * Liquid parsing: never put literal Liquid tags inside JS or CSS comments in a
+//   template - Liquid parses them and a malformed tag crashes the whole page.
+//   Also: no unicode (em-dash) in {%# ... %} shorthand comments - it kills render.
+// * Time/format: datetimes are stored/returned in UTC; numeric fields from
+//   {% query %} come back as STRINGS, so zero-pad sort keys.
+//
+// --- BUILD ORDER (dependency chain; each idempotent, query-then-create) -------
+//   Store -> Taxonomy -> Product_Category -> Product2 -> PricebookEntry ->
+//   Products_Product_Categories -> Media (+Product_Media) -> Stock -> Supplier ->
+//   Traits -> Content_Block (+featured junctions) -> Page -> theme/Global CSS.
+//
+// --- PER-OBJECT CONSIDERATIONS -----------------------------------------------
+// s_c__Store__c        Package auto-derives Code/Domain/Link on create; YOU set
+//                      s_c__Path__c. A store with NO taxonomy 404s. Styling levers
+//                      (no theme fork, take effect on Cache_Version bump):
+//                      s_c__Custom_Styles__c (inline Global CSS, 131072),
+//                      s_c__Head_/Header_/Footer_/Body_Content_Block_Id__c,
+//                      s_c__External_Javascripts__c (131072).
+// s_c__Taxonomy__c     One per store; REQUIRED by Product_Category. Look up via
+//                      WHERE s_c__Store_Id__c = '<store>'.
+// s_c__Product_Category__c  Org-wide (no Store field); scoped to a store via
+//                      s_c__Taxonomy_Id__c (required). Hero image = s_c__Media_Id__c
+//                      (direct field). Hierarchy is JUNCTION-driven via
+//                      s_c__Product_Category_Hierarchy__c (child rel
+//                      s_c__Child_Categories__r) - there is NO Parent_Id field.
+// Product2             s_c__Available_On__c must be a PAST date or the product is
+//                      invisible (no card, empty listings). s_c__Charge_Subscription__c
+//                      defaults TRUE at the package level -> every new product becomes
+//                      a monthly subscription (date-picker) unless set false +
+//                      s_c__Purchase_Type__c='buy'. s_c__Slug__c is org-wide unique
+//                      (sanitize to [a-z0-9-]).
+// PricebookEntry       Purchase button label ("Book Now" vs "Add to Cart") is per-PBE
+//                      via s_c__Buy_It_Now_Text__c / s_c__Add_To_Cart_Text__c - NOT a
+//                      store default and NOT the subscription flag.
+// s_c__Media__c        s_c__File_Type__c='image' (required by validation).
+//                      s_c__Identifier__c is org-wide unique - set it explicitly
+//                      ('media-'+random hex) to survive re-runs. THEME ASSETS (logos/
+//                      fonts baked into a theme) CANNOT be API-created: Cloudinary
+//                      ingests only on console UI upload; an API s_c__Theme_Asset__c
+//                      is a dead key->URL pointer. Interim: import as Media or point
+//                      at an external URL; swap real theme assets in as a follow-up.
+// s_c__Product_Media__c  Name is auto-generated - OMIT from POST. Position=1 = hero.
+//                      Link images via this junction, never a field on Product2.
+// Stock (s_c__Stock_Location__c / Store_Stock_Location / s_c__Stock_Level__c)
+//                      Write s_c__Set_Quantity__c (package computes On_Hand /
+//                      Available_To_Sell), then null it. s_c__Backorderable__c=true
+//                      to allow backorder.
+// s_c__Product_Supplier__c  Requires s_c__Account_Id__c (create/reuse an Account).
+// Traits (filters)     Trait_Category -> Trait_Type (s_c__Display_As_Filter__c=true)
+//                      -> Trait_Value -> Trait (assigns product->value). Left-side
+//                      category facets.
+// s_c__Content_Block__c  s_c__Template__c is a RESTRICTED picklist - custom template
+//                      values must be added (Tooling API) BEFORE a block using them
+//                      can be created. s_c__Identifier__c is org-wide unique (no Store
+//                      field) - PREFIX it to avoid collisions across stores. Featured
+//                      junctions: s_c__Content_Blocks_Products__c and
+//                      s_c__Content_Blocks_Product_Categories__c (note the truncated
+//                      s_c__Cntnt_Blk_Id__c on the latter).
+// s_c__Page__c         s_c__Slug__c org-wide unique (page 'home' collides - use
+//                      <store>-home). s_c__Parent_Id__c nests pages;
+//                      s_c__Unique_Store_Path__c = store+path. Body renders blocks via
+//                      {{ all_content_blocks['identifier'].render }}.
+// Theme                s_c__Theme_Template__c key has NO 'templates/' prefix and NO
+//                      '.liquid' suffix (raw repo path -> orphan record, storefront
+//                      keeps the original). Cloning a theme copies Theme_Locale but
+//                      DROPS its s_c__Locale_Translation__c children (custom keys then
+//                      throw "missing translation" - re-create them; no Name on
+//                      create). A forked theme's compiled custom CSS is built on a
+//                      console theme build, not the API push (API-only theme renders
+//                      unstyled).
+// s_c__Route_Mapping__c  From->To + Status_Code (incl. 'rewrite') for clean URLs and
+//                      for preserving a source site's original URLs (SEO). Created
+//                      automatically as resources move (e.g. slug changes).
+//
+// --- CHILD RELATIONSHIP NAMES (for SOQL traversal) ---------------------------
+//   s_c__Product_Category__c . s_c__Product_Category_Products__r -> s_c__Products_Product_Categories__c
+//   s_c__Product_Category__c . s_c__Child_Categories__r          -> s_c__Product_Category_Hierarchy__c
+//   s_c__Media__c            . s_c__Product_Media__r             -> s_c__Product_Media__c
+//   s_c__Media__c            . Bookable_Locations__r             -> s_c__Bookable_Location__c
+//   s_c__Media__c            . s_c__Media_Categories__r          -> s_c__Product_Category__c
+//
+// --- OBJECTS NOT IN THIS GENERATED SUBSET (confirm fields via `sf sobject describe`) ---
+// This .dbml captures 65 tables; a few objects referenced above aren't among them:
+// * s_c__Product_Category_Hierarchy__c  Category tree: one row per parent->child edge.
+//     s_c__Parent_Id__c, s_c__Child_Id__c, s_c__Primary_Parent__c (bool).
+// * s_c__Bookable_Location__c  Physical/virtual venue, store-scoped (s_c__Store_Id__c).
+//     s_c__Timezone__c REQUIRED by validation (IANA, e.g. Australia/Sydney).
+//     Hero image = Media_Id__c (direct field); s_c__Active__c, s_c__Virtual__c.
+// * s_c__Product_Bookable_Location__c  Junction Product2 <-> Bookable_Location:
+//     s_c__Product_Id__c, s_c__Bookable_Location_Id__c (required).
+// * s_c__Product_Supplier__c  s_c__Account_Id__c (required) + s_c__Purchase_Price__c /
+//     s_c__Landed_Cost__c / s_c__Minimum_Order_Quantity__c.
+// * s_c__Store_Stock_Location__c  Junction Store <-> Stock_Location (inventory chain
+//     with s_c__Stock_Level__c).
+//
+// --- IDEMPOTENCY CONVENTION --------------------------------------------------
+// Every create is query-then-create: look up by a natural/business key first and skip
+// if present, so re-runs converge. Example resume checks:
+//   Product2:              WHERE s_c__Slug__c = '<slug>'
+//   s_c__Media__c:         WHERE s_c__Identifier__c = '<identifier>'
+//   s_c__Product_Media__c: WHERE s_c__Media_Id__c = '..' AND s_c__Product_Id__c = '..'
+//   junctions generally:   WHERE <both endpoint Ids> match
+// ============================================================================
 
 // Standard objects (7):
 // - Account
