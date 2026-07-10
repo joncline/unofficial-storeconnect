@@ -44,11 +44,84 @@ URL path into the matching record's `Path`. Use `s_c__Route_Mapping__c` (`From`�
 `301`/`302`/`rewrite`) only for URLs that **change** or for legacy aliases — matching paths are
 already served by `Path`.
 
+**Correction (confirmed live on `sc-events`, 2026-07-09): `s_c__Page__c` resolves by its OWN bare
+`Path` value — `Parent_Id__c` nesting has NO effect on the resolved storefront URL.** A page nested
+under the `{prefix}` root with a bare `Path` (e.g. `getting-started`) is reachable at
+`/getting-started`, not `/{prefix}/getting-started` — the "Tree driver" column above governs
+breadcrumb/tree structure only, not routing. For an **existing-store subpath import (target C)**,
+this means a bare `Path` collides with the destination store's root namespace instead of being
+subpath-scoped, defeating the whole point of choosing target C. **Fix: prefix `Path` itself
+flat** (`keyed(path, prefix)`, the same `{prefix}-<value>` scheme already used for
+Slug/ProductCode/media identifiers) rather than relying on nesting — `import_site.py`'s
+`phase_pages`/`phase_articles` (article-category `Path`) do this. The resulting URL is
+`/{prefix}-<path>` (flat, hyphenated), not the originally-assumed `/{prefix}/<path>` — a real,
+visible change to the URL scheme, not just an internal fix. **Not yet independently re-verified for
+`s_c__Product_Category__c`** (the same `Product_Category_Hierarchy__c`-nesting assumption may or
+may not have the same problem — the sitemap-crawl tooling doesn't produce category entries at all
+yet, see §1a, so this session never exercised that code path with live traffic). Confirm before
+trusting nested category URLs.
+
 ---
 
 ## 1. Source-site extraction
 
-Getting product/content data out of the source website.
+Getting product/content data out of the source website. **Always start with an exhaustive
+sitemap crawl (§1a) before writing/curating anything by hand** — a hand-picked sample of
+products/pages is a common way to accidentally ship an import that misses most of a site (see
+the `longoverduebooks` test-import handoff: a 6-product/2-page ad hoc sample looked complete
+until the site's real sitemap showed ~60 pages, 33 products, 150+ blog posts, and 7 service
+pages that were never surveyed).
+
+### 1a. Build the sitemap first — `scripts/build_sitemap.py`
+
+```
+python3 scripts/build_sitemap.py --url https://www.example.com \
+    --org <alias> --store <Id or Path> --prefix <prefix> --label "<display label>" \
+    --out sitemap-<prefix>.json
+```
+
+- Crawls the source site's `sitemap.xml` (recursing sub-sitemaps) and writes **one file** that
+  is, in order: (1) an exhaustive inventory of every URL found, classified by type from which
+  sub-sitemap it came from; (2) a companion **media list** — every image found per page,
+  `HEAD`-verified lazily by `import_site.py`'s media phase; (3) a **decision gate** —
+  `decisions[]` entries for judgment calls the crawl can't make alone (purchase type, B vs C
+  target, whether to include/exclude a whole content type) that `import_site.py` refuses to
+  `--execute` against until you resolve them in the file; (4) the **progress tracker** —
+  `import_site.py` writes `status`/`record_id` back onto each entry/media item as it imports,
+  so re-running (or `--from`) resumes from what's still `pending` instead of silently no-oping.
+- **Default scope is exhaustive** — every URL in every sub-sitemap, every page detail-fetched.
+  `--exclude <types>` / `--limit N` / `--no-fetch-details` are explicit curation and get
+  written into the file as `curated: true` + `curation_notes[]`, which `import_site.py` prints
+  at the top of every run so a partial crawl is never mistaken for a full one.
+- The crawl gives you structure + imagery, **not** prices — `type: product` entries still need
+  `price`/`prices[]` filled in before `catalog` writes a usable PricebookEntry. **A product with
+  no price still imports, but has no PricebookEntry — which means no product page (404) and it
+  will NOT appear in listings or featured-products blocks.** So pricing isn't optional if you
+  want the catalog to be visible/sellable. Follow-up scrape pattern that worked on the
+  `longoverduebooks` (Wix) import: the price is embedded in each shop page's static HTML JSON
+  (`"formattedPrice":"$19.99"`), so a plain `curl` per `product.source_url` + regex extracts it
+  (no headless browser needed); write `price` onto each product entry and re-run `--only catalog
+  --execute`. Other platforms embed price differently — inspect one shop page first.
+- **Newly-purchasable products lag the search index.** After creating PricebookEntries, product
+  pages and featured-products blocks stay 404/empty until the store's product search index
+  refreshes (periodic, StoreConnect-side, NOT triggerable via API — a `Cache_Version` bump does
+  not force it). The record data being correct (active, past `Available_On`, active PBE) is
+  necessary but not sufficient for immediate render. Expect a delay before catalog visibility.
+- **Page/article body content is OFTEN EMPTY, not just thin.** The crawl only captures `<meta
+  name="description">` (no real main-content extraction is implemented), and `import_site.py`
+  defaults `body_markdown` from it — but on the `longoverduebooks` test crawl only **58 of 234
+  pages+articles (25%) had a non-empty description**; the rest fall through to the package's
+  default empty-body template. Root cause: many source pages (esp. Wix, which is heavily
+  client-side rendered) simply have no `<meta description>` filled in, and/or their real content
+  never appears in the static HTML `curl` fetches — it's rendered by JS after load. **Known
+  follow-up, not implemented:** a JS-capable fetch (headless Chrome, per §1b's existing fallback
+  pattern) would be needed to extract real rendered body text; plain `curl` cannot see past this.
+  Until that exists, treat every imported page/article body as a placeholder, not a copy of the
+  source content — check `entries[].description` presence before assuming a page has any body.
+- Feeds `import_site.py` directly (see §6) — this replaces hand-building `site.json`. The legacy
+  hand-built format still works unchanged for one-off/non-sitemap sources.
+
+### 1b. Fallback: no sitemap.xml, or a source-specific detail scrape
 
 - **Fetch:** try a direct fetch first. Many sites (Cloudflare / bot walls) return 403 — fall back
   to web search for catalog facts, or a **headless Chrome** DOM scrape (drive Chrome via CDP,
@@ -58,8 +131,8 @@ Getting product/content data out of the source website.
 - **Images:** prefer the source site's own imagery; fill gaps from **Openverse** or **Unsplash**.
   **Always `HEAD`-verify an image URL resolves before assigning it** — hallucinated/broken CDN
   IDs are common. StoreConnect ingests images asynchronously from `s_c__Import_Url__c`.
-- **Stage as JSON** (e.g. `catalog.json`) and drive the build from it, so the scrape and the load
-  are separable and re-runnable.
+- **Stage as JSON** (e.g. `catalog.json` / hand-built `site.json`) and drive the build from it, so
+  the scrape and the load are separable and re-runnable.
 
 ---
 
@@ -197,10 +270,13 @@ know which one applies to what you changed:
 
 You can run this playbook by hand, but the build side (everything from §2 onward) is automated by
 **`scripts/import_site.py`** — an idempotent, dry-run-by-default orchestrator that imports a staged
-`site.json` into an **existing store** under a `/{prefix}` namespace (target C; target B is the same
-with the site's paths at the root). It bakes in every §3 consideration by default (Available_On
-hold-then-flip, `Charge_Subscription=false` for buy products, per-PBE button text, prefixed
-org-wide-unique keys, `.{prefix}`-scoped CSS, and the new `s_c__Route_Mapping__c` step).
+`site.json` **or a `build_sitemap.py`-produced `sitemap.json`** (§1a) into an **existing store**
+under a `/{prefix}` namespace (target C; target B is the same with the site's paths at the root).
+It bakes in every §3 consideration by default (Available_On hold-then-flip,
+`Charge_Subscription=false` for buy products, per-PBE button text, prefixed org-wide-unique keys,
+`.{prefix}`-scoped CSS, and the new `s_c__Route_Mapping__c` step). When fed a sitemap file, it also
+refuses to `--execute` while any `decisions[]` entry is unresolved, and writes import progress
+(`status`/`record_id`) back onto the same file as it goes.
 
 ```
 python3 scripts/import_site.py --site site.json                    # dry run (prints the plan)

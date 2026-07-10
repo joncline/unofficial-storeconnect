@@ -46,8 +46,17 @@ DEFAULT_HOLD = '2999-01-01T00:00:00Z'  # pre-go-live hold (future = hidden)
 PHASES = ['namespace', 'media', 'categories', 'catalog', 'traits',
           'articles', 'content', 'pages', 'routes', 'theme', 'menu']
 
+# entry type (build_sitemap.py) -> legacy site.json bucket / ctx['maps'] key.
+# Same names, kept as two constants because a future type could map differently.
+TYPE_TO_BUCKET = {'category': 'categories', 'product': 'products', 'page': 'pages',
+                   'article': 'articles', 'article_category': 'article_categories',
+                   'content_block': 'content_blocks'}
+TYPE_TO_MAP = {'category': 'category', 'product': 'product', 'page': 'page',
+               'article': 'article', 'article_category': 'article_category',
+               'content_block': 'content_block'}
 
-# ── site.json load + validate ─────────────────────────────────────────────
+
+# ── site.json / sitemap.json load + validate ────────────────────────────────
 
 def load_site(path):
     p = Path(path)
@@ -57,6 +66,92 @@ def load_site(path):
         return json.loads(p.read_text())
     except json.JSONDecodeError as e:
         sys.exit(f"site file is not valid JSON: {e}")
+
+
+def normalize_sitemap(site):
+    """Bucket build_sitemap.py's flat `entries[]` into the legacy per-type arrays
+    the phase functions expect (categories/products/pages/articles/...). Entries
+    keep object identity, so status/record_id written during import are the same
+    dicts as `site['entries']` — no separate propagation step needed. A `site.json`
+    with no `entries` key (the original hand-built format) passes through unchanged.
+    """
+    entries = site.get('entries')
+    if not entries:
+        return site
+    # the bucket arrays below are DERIVED from entries[] and get persisted back into
+    # the file (phases read/write them by reference) — clear them first so reloading
+    # an already-imported sitemap doesn't re-append entries on top of themselves.
+    for bucket in set(TYPE_TO_BUCKET.values()):
+        site[bucket] = []
+    for e in entries:
+        bucket = TYPE_TO_BUCKET.get(e.get('type'))
+        if not bucket:
+            continue
+        if e['type'] == 'product':
+            e.setdefault('code', e['key'])
+            e.setdefault('slug', e['key'])
+            e.setdefault('name', e.get('title') or e['key'])
+        elif e['type'] in ('page', 'article'):
+            e.setdefault('slug', e['key'])
+            e.setdefault('title', e.get('title') or e['key'])
+            # without this, phase_pages/phase_articles leave body_markdown unset and
+            # every imported page/article renders as a bare title banner with no
+            # content at all — the crawl's meta description is thin, but it's the
+            # only body content build_sitemap.py currently captures.
+            if not e.get('body_markdown') and e.get('description'):
+                e['body_markdown'] = e['description']
+        elif e['type'] in ('category', 'article_category'):
+            e.setdefault('name', e.get('title') or e['key'])
+        site.setdefault(bucket, []).append(e)
+    return site
+
+
+def check_decisions(site, dry):
+    """Refuse --execute while any build_sitemap.py decision is unresolved."""
+    if dry:
+        return
+    unresolved = [d for d in site.get('decisions', []) if not d.get('resolved')]
+    if unresolved:
+        print("\nUNRESOLVED DECISIONS — edit the site file, set decisions[].resolved, "
+              "then re-run --execute:")
+        for d in unresolved:
+            print(f"  [{d['id']}] {d['question']}")
+            print(f"      recommendation: {d['recommendation']}")
+        sys.exit(1)
+
+
+def _mark_namespace(ctx, name, record_id, dry):
+    """Persist the once-per-import namespace records (root category / landing page /
+    article root) into the site file, same reason as _mark() — these have no
+    `entries[]` counterpart so prepopulate_maps() needs its own place to read them
+    from on a `--from`-past-`namespace` resume."""
+    if not dry:
+        ctx['site'].setdefault('_namespace', {})[name] = record_id
+
+
+def prepopulate_maps(ctx):
+    """Resume support: entries/media/namespace records already marked 'imported'
+    (from a prior run) seed ctx['maps'] up front, so a `--from`/`--only` resume
+    doesn't start with empty maps (see the website-import handoff notes on the
+    `--from` resume gap).
+    """
+    for name, rid in ctx['site'].get('_namespace', {}).items():
+        ctx['maps'][name] = rid
+    for e in ctx['site'].get('entries', []):
+        m = TYPE_TO_MAP.get(e.get('type'))
+        if m and e.get('status') == 'imported' and e.get('record_id'):
+            ctx['maps'][m][e['key']] = e['record_id']
+    for m in ctx['site'].get('media', []):
+        if m.get('status') == 'imported' and m.get('record_id'):
+            ctx['maps']['media'][m['key']] = m['record_id']
+
+
+def _mark(item, record_id, dry):
+    """Write import progress back onto a sitemap entry (no-op for legacy site.json
+    items, which never have a 'status' key)."""
+    if not dry and 'status' in item:
+        item['status'] = 'imported'
+        item['record_id'] = record_id
 
 
 def _keys(items, field='key'):
@@ -117,6 +212,10 @@ def validate(ctx):
     tgt = (site.get('menu') or {}).get('target') or {}
     if tgt.get('key'):
         check(tgt['key'], page_keys | cat_keys, "menu.target.key")
+    for bk in (site.get('home') or {}).get('blocks', []):
+        check(bk, block_keys, "home.blocks")
+    for bk in (site.get('chrome') or {}).get('header_blocks', []):
+        check(bk, block_keys, "chrome.header_blocks")
 
     if problems:
         print("\nVALIDATION FAILED:")
@@ -165,6 +264,7 @@ def phase_namespace(ctx):
          's_c__Path__c': prefix, 's_c__Taxonomy_Id__c': tax}, dry)
     ctx['maps']['root_category'] = rid
     _n(ctx, 'root_category', created)
+    _mark_namespace(ctx, 'root_category', rid, dry)
 
     pid, created = get_or_create(
         org, 's_c__Page__c',
@@ -174,6 +274,7 @@ def phase_namespace(ctx):
          's_c__Store_Id__c': store['Id']}, dry)
     ctx['maps']['landing_page'] = pid
     _n(ctx, 'landing_page', created)
+    _mark_namespace(ctx, 'landing_page', pid, dry)
 
     if ctx['site'].get('article_categories'):
         aid, created = get_or_create(
@@ -183,11 +284,14 @@ def phase_namespace(ctx):
              's_c__Path__c': prefix, 's_c__Store_Id__c': store['Id']}, dry)
         ctx['maps']['article_root'] = aid
         _n(ctx, 'article_root', created)
+        _mark_namespace(ctx, 'article_root', aid, dry)
 
 
 def phase_media(ctx):
     org, prefix, dry = ctx['org'], ctx['prefix'], ctx['dry_run']
     for m in ctx['site'].get('media', []):
+        if ctx['maps']['media'].get(m['key']):
+            continue  # already resolved (prepopulated from a prior run, or this run)
         url = m.get('url')
         if not dry and not head_verify(url):
             print(f"  ! media {m['key']}: URL did not resolve, skipping ({url})")
@@ -200,6 +304,7 @@ def phase_media(ctx):
              's_c__Alt_Text__c': m.get('alt')}, dry)
         ctx['maps']['media'][m['key']] = mid
         _n(ctx, 'media', created)
+        _mark(m, mid, dry)
 
 
 def phase_categories(ctx):
@@ -221,6 +326,7 @@ def phase_categories(ctx):
             {'s_c__Taxonomy_Id__c': tax, 'Name': name}, create, dry)
         ctx['maps']['category'][c['key']] = cid
         _n(ctx, 'category', created)
+        _mark(c, cid, dry)
     # hierarchy: parent -> child (roots attach to the {prefix} root category)
     root = ctx['maps']['root_category']
     for c in ctx['site'].get('categories', []):
@@ -253,6 +359,7 @@ def phase_catalog(ctx):
         pid, created = get_or_create(org, 'Product2', {'ProductCode': code}, create, dry)
         ctx['maps']['product'][p['key']] = pid
         _n(ctx, 'product', created)
+        _mark(p, pid, dry)
 
         # PricebookEntry on the store's pricebook
         prices = p.get('prices') or ([{'price': p['price']}] if p.get('price') is not None else [])
@@ -268,13 +375,20 @@ def phase_catalog(ctx):
                     {'Pricebook2Id': pb, 'Product2Id': pid}, pbe_create, dry)
                 _n(ctx, 'pbe', c2)
 
-        # category links
-        for ck in p.get('categories', []):
-            cid = cats.get(ck)
-            if not cid:
-                continue
-            extra = {'s_c__Active__c': True,
-                     's_c__Primary__c': (ck == p.get('primary_category'))}
+        # category links. A product with NO category link is invisible on the
+        # storefront — its product page 404s and it never appears in listings or
+        # featured-products blocks, even with an active PBE and past Available_On
+        # (confirmed live on sc-events). So if the product declares no categories,
+        # fall back to linking it to the {prefix} root category to guarantee
+        # visibility.
+        prod_cats = [cats[ck] for ck in p.get('categories', []) if cats.get(ck)]
+        if not prod_cats and ctx['maps'].get('root_category'):
+            prod_cats = [ctx['maps']['root_category']]
+            primary_cid = ctx['maps']['root_category']
+        else:
+            primary_cid = cats.get(p.get('primary_category'))
+        for cid in prod_cats:
+            extra = {'s_c__Active__c': True, 's_c__Primary__c': (cid == primary_cid)}
             _, c3 = ensure_junction(
                 org, 's_c__Products_Product_Categories__c',
                 's_c__Product_Id__c', pid, 's_c__Category_Id__c', cid, extra, dry)
@@ -347,9 +461,12 @@ def phase_articles(ctx):
             org, 's_c__Article_Category__c',
             {'s_c__Store_Id__c': store['Id'], 'Name': name},
             {'Name': name[:80], 's_c__Display_Name__c': ac['name'],
-             's_c__Path__c': ac['path'], 's_c__Store_Id__c': store['Id']}, dry)
+             # prefixed flat, same reasoning as phase_pages — Path uniqueness is a
+             # store-wide domain regardless of the category tree.
+             's_c__Path__c': keyed(ac['path'], prefix), 's_c__Store_Id__c': store['Id']}, dry)
         ctx['maps']['article_category'][ac['key']] = aid
         _n(ctx, 'article_category', created)
+        _mark(ac, aid, dry)
     # wire article-category tree (roots -> article_root)
     for ac in ctx['site'].get('article_categories', []):
         cid = ctx['maps']['article_category'][ac['key']]
@@ -370,6 +487,7 @@ def phase_articles(ctx):
         aid, created = get_or_create(org, 's_c__Article__c', {'s_c__Slug__c': slug}, create, dry)
         ctx['maps']['article'][a['key']] = aid
         _n(ctx, 'article', created)
+        _mark(a, aid, dry)
         for ck in a.get('categories', []):
             cid = ctx['maps']['article_category'].get(ck)
             if cid:
@@ -403,6 +521,7 @@ def phase_content(ctx):
             org, 's_c__Content_Block__c', {'s_c__Identifier__c': ident}, create, dry)
         ctx['maps']['content_block'][b['key']] = bid
         _n(ctx, 'content_block', created)
+        _mark(b, bid, dry)
         for i, pk in enumerate(b.get('featured_products', []), start=1):
             pid = prods.get(pk)
             if pid:
@@ -421,22 +540,55 @@ def phase_content(ctx):
                 _n(ctx, 'feat_category', c)
 
 
+def _blocks_body(ctx, block_keys):
+    """Liquid body that renders each named content block, in order (by identifier)."""
+    prefix = ctx['prefix']
+    return '\n\n'.join(
+        "{{ all_content_blocks['%s'].render }}" % keyed(
+            next((b.get('identifier', b['key']) for b in ctx['site'].get('content_blocks', [])
+                  if b['key'] == bk), bk), prefix)
+        for bk in block_keys)
+
+
+def _wire_page_blocks(ctx, page_id, block_keys):
+    """Create the Content_Blocks_Pages junctions that make a page render its blocks."""
+    org, dry = ctx['org'], ctx['dry_run']
+    blocks = ctx['maps']['content_block']
+    for i, bk in enumerate(block_keys, start=1):
+        bid = blocks.get(bk)
+        if bid:
+            _, c = ensure_junction(
+                org, 's_c__Content_Blocks_Pages__c',
+                's_c__Page_Id__c', page_id, 's_c__Content_Block_Id__c', bid,
+                {'s_c__Position__c': i, 's_c__Usage_Type__c': 'content'}, dry)
+            _n(ctx, 'page_block', c)
+
+
 def phase_pages(ctx):
     org, store, prefix, dry = ctx['org'], ctx['store'], ctx['prefix'], ctx['dry_run']
     landing = ctx['maps']['landing_page']
-    blocks = ctx['maps']['content_block']
+    # site chrome: content blocks (e.g. a nav bar) rendered at the TOP of every
+    # page's body. Because StoreConnect's shared store header/footer can't be
+    # replaced per-subpath, this is how an import gives its pages a consistent
+    # site nav. Pair it with CSS hiding the default `.SC-PageHeader` title banner
+    # (see SITE_SCHEMA css note) + a re-added `## title` heading so pages lead with
+    # the nav, not the host store's banner.
+    chrome_blocks = (ctx['site'].get('chrome') or {}).get('header_blocks', [])
     for pg in ctx['site'].get('pages', []):
         slug = keyed(pg.get('slug', slugify(pg['title'])), prefix)
         parent = ctx['maps']['page'].get(pg['parent']) if pg.get('parent') else landing
         body = pg.get('body_markdown')
         if not body and pg.get('blocks'):
-            body = '\n\n'.join(
-                "{{ all_content_blocks['%s'].render }}" % keyed(
-                    next((b.get('identifier', b['key']) for b in ctx['site']['content_blocks']
-                          if b['key'] == bk), bk), prefix)
-                for bk in pg['blocks'])
+            body = _blocks_body(ctx, pg['blocks'])
+        if chrome_blocks:
+            body = f"{_blocks_body(ctx, chrome_blocks)}\n\n## {pg['title']}\n\n{body or ''}"
+        # Path is prefixed flat (keyed(), like Slug) — empirically, s_c__Page__c
+        # resolves by its OWN bare Path value; Parent_Id nesting under the {prefix}
+        # root has NO effect on the resolved URL, so a bare (unprefixed) Path here
+        # would collide with the destination store's root namespace instead of
+        # being subpath-scoped. See PLAYBOOK.md §0 note on this.
         create = {'Name': pg['title'][:80], 's_c__Title__c': pg['title'][:255],
-                  's_c__Slug__c': slug, 's_c__Path__c': pg['path'],
+                  's_c__Slug__c': slug, 's_c__Path__c': keyed(pg['path'], prefix),
                   's_c__Store_Id__c': store['Id']}
         if parent and not str(parent).startswith('DRY_'):
             create['s_c__Parent_Id__c'] = parent
@@ -445,14 +597,19 @@ def phase_pages(ctx):
         pid, created = get_or_create(org, 's_c__Page__c', {'s_c__Slug__c': slug}, create, dry)
         ctx['maps']['page'][pg['key']] = pid
         _n(ctx, 'page', created)
-        for i, bk in enumerate(pg.get('blocks', []), start=1):
-            bid = blocks.get(bk)
-            if bid:
-                _, c = ensure_junction(
-                    org, 's_c__Content_Blocks_Pages__c',
-                    's_c__Page_Id__c', pid, 's_c__Content_Block_Id__c', bid,
-                    {'s_c__Position__c': i, 's_c__Usage_Type__c': 'content'}, dry)
-                _n(ctx, 'page_block', c)
+        _mark(pg, pid, dry)
+        _wire_page_blocks(ctx, pid, pg.get('blocks', []))
+
+    # Home page: attach content blocks + optional body to the {prefix} landing page
+    # (created in phase_namespace, so it's not one of the `pages[]` entries). This is
+    # how a site's actual homepage layout gets built — every site has one.
+    home = ctx['site'].get('home') or {}
+    home_blocks = home.get('blocks', [])
+    if (home_blocks or home.get('body_markdown')) and not str(landing).startswith('DRY_'):
+        body = home.get('body_markdown') or _blocks_body(ctx, home_blocks)
+        if body:
+            update_record(org, 's_c__Page__c', landing, {'s_c__Body_Markdown__c': body})
+        _wire_page_blocks(ctx, landing, home_blocks)
 
 
 def _storefront_path(ctx, key):
@@ -478,7 +635,7 @@ def phase_routes(ctx):
         if not to:
             print(f"  ! redirect {frm}: unresolved target, skipping")
             continue
-        create = {'Name': f"{ctx['prefix']}: {frm}"[:80], 's_c__From__c': frm,
+        create = {'s_c__From__c': frm,
                   's_c__To__c': to, 's_c__Status_Code__c': str(r.get('status_code', '301')),
                   's_c__Store_Id__c': store['Id']}
         if r.get('sobject_type'):
@@ -495,7 +652,15 @@ def phase_theme(ctx):
     if not css:
         return
     begin, end = f"/* BEGIN {marker(prefix)} */", f"/* END {marker(prefix)} */"
-    scoped = f"{begin}\n.{prefix} {{}}\n{css}\n{end}"
+    # Real isolation: StoreConnect wraps every page body in
+    # `<article id="SC-page-{slug}">`, and all our records are slug-prefixed, so
+    # every page in this import matches `[id^="SC-page-{prefix}"]` and nothing in
+    # the rest of the (shared) store does. Wrap the author's CSS under that scope
+    # via native CSS nesting so it CANNOT restyle the parent store. (Author CSS as
+    # plain rule blocks / @media; top-level :root/@font-face don't nest — declare
+    # brand variables on the scope selector or inline instead.)
+    scope = f'[id^="SC-page-{prefix}"]'
+    scoped = f"{begin}\n{scope} {{\n{css}\n}}\n{end}"
     current = store.get('s_c__Custom_Styles__c') or ''
     if begin in current and end in current:
         pre = current.split(begin)[0]
@@ -504,7 +669,8 @@ def phase_theme(ctx):
     else:
         new = (current + '\n\n' + scoped) if current else scoped
     if dry:
-        print(f"  (dry) would write {len(new)} chars of Custom_Styles (marker-wrapped, .{prefix}-scoped)")
+        print(f"  (dry) would write {len(new)} chars of Custom_Styles "
+              f"(marker-wrapped, scoped under {scope})")
     else:
         update_record(org, 's_c__Store__c', store['Id'], {'s_c__Custom_Styles__c': new})
     _n(ctx, 'theme_css', True)
@@ -518,7 +684,23 @@ def phase_menu(ctx):
         return
     menu = ctx['site'].get('menu') or {}
     attach = menu.get('attach_to', 'header')
-    menu_id = store.get('s_c__Header_Menu_Id__c' if attach == 'header' else 's_c__Footer_Menu_Id__c')
+    menu_field = 's_c__Header_Menu_Id__c' if attach == 'header' else 's_c__Footer_Menu_Id__c'
+    menu_id = store.get(menu_field)
+    if not menu_id and menu.get('label'):
+        if ctx['create_menu']:
+            if dry:
+                print(f"  (dry) would create a {attach} menu for the store (none exists)")
+                menu_id = f'DRY_menu_{attach}'
+            else:
+                menu_id = create_record(org, 's_c__Menu__c', {
+                    'Name': f"{store['Name']} - {attach.title()}"[:80],
+                    's_c__Identifier__c': attach, 's_c__Store_Id__c': store['Id']})
+                update_record(org, 's_c__Store__c', store['Id'], {menu_field: menu_id})
+                print(f"  created {attach} menu {menu_id} for the store (none existed)")
+            _n(ctx, 'menu_created', True)
+        else:
+            print(f"  ! store has no {attach} menu — nav item NOT added "
+                  f"(re-run with --create-menu to create one for this store)")
     if menu_id and menu.get('label'):
         tgt = menu.get('target') or {}
         ident = keyed('menu-' + slugify(menu['label']), prefix)
@@ -577,15 +759,37 @@ def rollback(ctx):
     for mid in [store.get('s_c__Header_Menu_Id__c'), store.get('s_c__Footer_Menu_Id__c')]:
         if mid:
             purge('s_c__Menu_Item__c', f"s_c__Menu_Id__c = '{mid}' AND s_c__Identifier__c LIKE '{like}'", 'menu items')
-    purge('s_c__Route_Mapping__c', f"s_c__Store_Id__c = '{store['Id']}' AND Name LIKE '{prefix}: %'", 'routes')
+    purge('s_c__Route_Mapping__c', f"s_c__Store_Id__c = '{store['Id']}' AND s_c__To__c LIKE '/{prefix}/%'", 'routes')
+    # Content_Block__c refuses deletion while its junction rows still reference it
+    # (unlike Product2/Media, which cascade fine) — purge the junctions first.
+    cb_ids = [r['Id'] for r in sf_query(org, f"SELECT Id FROM s_c__Content_Block__c WHERE s_c__Identifier__c LIKE '{like}'")]
+    if cb_ids:
+        id_list = "','".join(cb_ids)
+        purge('s_c__Content_Blocks_Pages__c', f"s_c__Content_Block_Id__c IN ('{id_list}')", 'content block <-> page links')
+        purge('s_c__Content_Blocks_Products__c', f"s_c__Content_Block_Id__c IN ('{id_list}')", 'content block <-> product links')
+        purge('s_c__Content_Blocks_Product_Categories__c', f"s_c__Cntnt_Blk_Id__c IN ('{id_list}')", 'content block <-> category links')
     purge('s_c__Content_Block__c', f"s_c__Identifier__c LIKE '{like}'", 'content blocks')
-    purge('s_c__Media__c', f"s_c__Identifier__c LIKE '{like}'", 'media')
     purge('Product2', f"ProductCode LIKE '{like}'", 'products')
     purge('s_c__Page__c', f"s_c__Store_Id__c = '{store['Id']}' AND s_c__Slug__c LIKE '{like}'", 'pages')
+    # articles/categories reference Media via a direct hero-image lookup — must go
+    # before Media__c itself, which otherwise refuses deletion while referenced.
     purge('s_c__Article__c', f"s_c__Store_Id__c = '{store['Id']}' AND s_c__Slug__c LIKE '{like}'", 'articles')
     purge('s_c__Article_Category__c', f"s_c__Store_Id__c = '{store['Id']}' AND Name LIKE '{prefix} - %'", 'article categories')
     if tax:
+        cat_ids = [r['Id'] for r in sf_query(
+            org, f"SELECT Id FROM s_c__Product_Category__c "
+                 f"WHERE s_c__Taxonomy_Id__c = '{tax}' AND Name LIKE '{prefix} - %'")]
+        if cat_ids:
+            id_list = "','".join(cat_ids)
+            purge('s_c__Product_Category_Hierarchy__c',
+                  f"s_c__Parent_Id__c IN ('{id_list}') OR s_c__Child_Id__c IN ('{id_list}')",
+                  'category hierarchy links')
+            purge('s_c__Products_Product_Categories__c',
+                  f"s_c__Category_Id__c IN ('{id_list}')", 'product <-> category links')
         purge('s_c__Product_Category__c', f"s_c__Taxonomy_Id__c = '{tax}' AND (Name LIKE '{prefix} - %')", 'categories')
+    # media last — everything that can hold a direct hero-image lookup to it
+    # (articles, categories) must be gone first, or the delete is refused.
+    purge('s_c__Media__c', f"s_c__Identifier__c LIKE '{like}'", 'media')
     # strip marked CSS
     current = store.get('s_c__Custom_Styles__c') or ''
     begin, end = f"/* BEGIN {marker(prefix)} */", f"/* END {marker(prefix)} */"
@@ -618,27 +822,38 @@ def main():
     ap.add_argument('--prefix', help='URL prefix (overrides site.prefix)')
     ap.add_argument('--execute', action='store_true', help='write (default is dry-run)')
     ap.add_argument('--go-live', action='store_true', help='add nav + publish + bump cache')
+    ap.add_argument('--create-menu', action='store_true',
+                     help="create the store's header/footer menu if it doesn't have one "
+                          "(only relevant with --go-live and site.json's menu.attach_to)")
     ap.add_argument('--only', help='run only this phase')
     ap.add_argument('--from', dest='from_phase', help='run from this phase onward')
     ap.add_argument('--rollback', action='store_true', help='remove a prior import (by prefix)')
     args = ap.parse_args()
 
     site = load_site(args.site)
+    site = normalize_sitemap(site)
     org = args.org or (site.get('store') or {}).get('org')
     prefix = norm_prefix(args.prefix or site.get('prefix') or '')
     store_ref = args.store or (site.get('store') or {}).get('id') or (site.get('store') or {}).get('path')
     if not org or not store_ref or not prefix:
         sys.exit("need org, store (id/path), and prefix (via flags or site.json)")
 
+    if site.get('curated'):
+        print("! this site file is a CURATED (non-exhaustive) crawl:")
+        for note in site.get('curation_notes', []):
+            print(f"    - {note}")
+
     dry = not args.execute
     store = resolve_store(org, store_ref)
     ctx = {
         'org': org, 'store': store, 'prefix': prefix, 'dry_run': dry,
-        'go_live': args.go_live, 'hold_until': site.get('hold_until', DEFAULT_HOLD),
+        'go_live': args.go_live, 'create_menu': args.create_menu,
+        'hold_until': site.get('hold_until', DEFAULT_HOLD),
         'site': site, 'counts': {},
         'maps': {'media': {}, 'category': {}, 'product': {}, 'content_block': {},
                  'page': {}, 'article': {}, 'article_category': {}},
     }
+    prepopulate_maps(ctx)
 
     mode = 'DRY RUN' if dry else 'LIVE'
     print(f"[{mode}] website-import -> org={org} store={store['Name']!r} ({store['Id']}) "
@@ -648,6 +863,7 @@ def main():
         rollback(ctx)
         return
 
+    check_decisions(site, dry)
     validate(ctx)
     preflight(ctx)
 
@@ -657,15 +873,29 @@ def main():
     elif args.from_phase:
         phases = PHASES[PHASES.index(args.from_phase):]
 
+    def save_progress():
+        if not dry and (site.get('entries') or site.get('media')):
+            Path(args.site).write_text(json.dumps(site, indent=2))
+
     for name in phases:
         print(f"\n== {name} ==")
-        PHASE_FN[name](ctx)
+        try:
+            PHASE_FN[name](ctx)
+        finally:
+            # write progress even if this phase raises, so a mid-run failure (e.g. a
+            # bad record further down the list) doesn't lose everything already done —
+            # a re-run resumes past what's already marked 'imported'.
+            save_progress()
 
     print("\n── summary ──")
     for k, (created, existed) in sorted(ctx['counts'].items()):
         print(f"  {k:16} +{created} created, {existed} existed")
     if not dry:
         save_state(ctx)
+        if site.get('entries') or site.get('media'):
+            pending = sum(1 for e in site.get('entries', []) if e.get('status') != 'imported')
+            pending += sum(1 for m in site.get('media', []) if m.get('status') != 'imported')
+            print(f"progress -> {args.site} ({pending} entries still pending)")
     else:
         print("\n(dry run — nothing written; re-run with --execute)")
 
