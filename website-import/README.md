@@ -109,6 +109,8 @@ separate, site-specific step (see `PLAYBOOK.md §1`); for a brand-new store on i
 
 - `CLAUDE.md` — agent brief: prerequisites, the two `sf` commands, how to read the schema.
 - `PLAYBOOK.md` — the full step-by-step process and field-level considerations (§6 = the tooling).
+- `docs/solution-design.md` — the *why*: architecture, design decisions, and the StoreConnect
+  platform constraints that shape them (plus a worked case study).
 - `SITE_SCHEMA.md` — the `site.json` input contract for `import_site.py`.
 - `StoreConnect Schema.dbml` — the StoreConnect data-model schema (source of truth for fields).
-- `scripts/` — `import_site.py` (orchestrator) + `lib.py` (vendored `sf` helpers).
+- `scripts/` — `import_site.py` (orchestrator), `build_sitemap.py`, `browser/` (CDP verify helpers) + `lib.py` (vendored `sf` helpers).

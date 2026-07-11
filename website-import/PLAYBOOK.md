@@ -2,7 +2,8 @@
 
 The step-by-step process. Orientation, prerequisites, the two `sf` commands, and how to read the
 schema are in `CLAUDE.md` — start there. This document is the working reference you consult step
-by step.
+by step. For the *why* — architecture, design decisions, and the StoreConnect platform constraints
+that shape them — see [`docs/solution-design.md`](docs/solution-design.md).
 
 ---
 
