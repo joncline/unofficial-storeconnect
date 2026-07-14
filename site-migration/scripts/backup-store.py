@@ -22,7 +22,16 @@ Backs up:
   - Theme (templates, variables, locales, assets)
 
 Usage:
-    python3 scripts/backup-store.py <org> <store-id>
+    python3 scripts/backup-store.py <org> <store-id> [--incremental] [--force]
+
+    --incremental  Skip the (slow) theme pull when the theme is unchanged since
+                   the last backup. Staleness is detected with one aggregate SOQL
+                   (COUNT(Id) + MAX(LastModifiedDate) over the theme's
+                   Theme_Template records) compared to a cached .theme-sync.json
+                   stamp in the theme output dir. Store/child record pulls stay
+                   unconditional. Default: full pull.
+    --force        Force a full pull even with --incremental (re-pull the theme
+                   and rewrite the stamp).
 
 Output:
     orgs/<org>/stores/<slug>/
@@ -45,6 +54,7 @@ Output:
     orgs/<org>/themes/<slug>/   (theme files)
 """
 
+import argparse
 import json
 import subprocess
 import sys
@@ -389,8 +399,7 @@ def backup_content_blocks(org, store_id, store_rec, out):
         org,
         f"SELECT Id, s_c__Page_Id__c, s_c__Page_Id__r.s_c__Slug__c, "
         f"s_c__Content_Block_Id__c, s_c__Content_Block_Id__r.Name, "
-        f"s_c__Position__c, s_c__Usage_Type__c, s_c__Tag__c, "
-        f"Content_Key_External_Id__c, s_c__sC_Id__c "
+        f"s_c__Position__c, s_c__Usage_Type__c, s_c__Tag__c, s_c__sC_Id__c "
         f"FROM s_c__Content_Blocks_Pages__c "
         f"WHERE s_c__Page_Id__r.s_c__Store_Id__c = '{store_id}' "
         f"ORDER BY s_c__Page_Id__r.s_c__Slug__c, s_c__Position__c",
@@ -418,7 +427,59 @@ def backup_content_blocks(org, store_id, store_rec, out):
         print(f"  Content Block '{block.get('Name')}'  →  content-blocks/{slug}/record.json")
 
 
-def backup_store(org, store_id):
+THEME_STAMP_FILE = '.theme-sync.json'
+
+
+def check_theme_stamp(org, theme_id):
+    """Run ONE aggregate SOQL over the theme's templates and compare to the cached
+    stamp file in the theme output dir.
+
+    Returns (theme_dir, matches, count, max_lmd) where `matches` is True only when
+    the local theme dir exists, its .theme-sync.json matches (theme_id, count,
+    max_lmd), AND the on-disk .liquid template count equals `count`.
+    """
+    themes = sf_query(org, f"SELECT Name FROM s_c__Theme__c WHERE Id = '{theme_id}'")
+    if not themes:
+        return None, False, 0, None
+    theme_dir = REPO_ROOT / 'orgs' / org / 'themes' / slugify(themes[0]['Name'])
+
+    agg = sf_query(
+        org,
+        f"SELECT COUNT(Id) c, MAX(LastModifiedDate) m "
+        f"FROM s_c__Theme_Template__c WHERE s_c__Theme_Id__c = '{theme_id}'",
+    )
+    row = agg[0] if agg else {}
+    count = row.get('c', row.get('expr0', 0))
+    max_lmd = row.get('m', row.get('expr1'))
+
+    matches = False
+    stamp_path = theme_dir / THEME_STAMP_FILE
+    templates_dir = theme_dir / 'templates'
+    if stamp_path.exists() and templates_dir.exists():
+        try:
+            stamp = json.loads(stamp_path.read_text())
+        except (json.JSONDecodeError, OSError):
+            stamp = {}
+        local_count = len(list(templates_dir.glob('**/*.liquid')))
+        matches = (
+            stamp.get('theme_id') == theme_id
+            and stamp.get('count') == count
+            and stamp.get('max_lmd') == max_lmd
+            and local_count == count
+        )
+    return theme_dir, matches, count, max_lmd
+
+
+def write_theme_stamp(theme_dir, theme_id, count, max_lmd):
+    """(Re)write the theme sync stamp after a full theme pull."""
+    write_json(theme_dir / THEME_STAMP_FILE, {
+        'theme_id': theme_id,
+        'count': count,
+        'max_lmd': max_lmd,
+    })
+
+
+def backup_store(org, store_id, incremental=False, force=False):
     stores = sf_query(org, f"SELECT Id, Name FROM s_c__Store__c WHERE Id = '{store_id}'")
     if not stores:
         raise RuntimeError(f"Store {store_id} not found in org {org}")
@@ -429,6 +490,13 @@ def backup_store(org, store_id):
     out.mkdir(parents=True, exist_ok=True)
 
     print(f"Backing up store: {store_name} ({store_id})")
+    prior_store_lmd = None
+    rec_path = out / 'record.json'
+    if rec_path.exists():
+        try:
+            prior_store_lmd = json.loads(rec_path.read_text()).get('LastModifiedDate')
+        except (json.JSONDecodeError, OSError):
+            pass
     store_rec = sf_export_record(org, 's_c__Store__c', store_id)
     write_json(out / 'record.json', store_rec)
     print(f"  Store record  →  orgs/{org}/stores/{slug}/record.json")
@@ -442,24 +510,47 @@ def backup_store(org, store_id):
     backup_content_blocks(org, store_id, store_rec, out)
 
     theme_id = store_rec.get('s_c__Theme_Id__c')
+    theme_skipped = False
     if theme_id:
-        print(f"Backing up theme: {theme_id}")
-        stats = pull_theme(org, theme_id, REPO_ROOT)
-        print(f"  Theme: {stats['name']}  ({stats['templates']} templates, "
-              f"{stats['variables']} variables, {stats['assets']} assets)")
+        theme_dir, matches, count, max_lmd = check_theme_stamp(org, theme_id)
+        if incremental and not force and matches:
+            print(f"  theme unchanged — skipped ({count} templates)")
+            theme_skipped = True
+        else:
+            print(f"Backing up theme: {theme_id}")
+            stats = pull_theme(org, theme_id, REPO_ROOT)
+            print(f"  Theme: {stats['name']}  ({stats['templates']} templates, "
+                  f"{stats['variables']} variables, {stats['assets']} assets)")
+            write_theme_stamp(theme_dir, theme_id, count, max_lmd)
     else:
         print("  No theme linked to this store.")
+
+    if (incremental and theme_skipped and prior_store_lmd
+            and prior_store_lmd == store_rec.get('LastModifiedDate')):
+        print("  Store record + theme unchanged since last backup — fully current.")
 
     return store_rec
 
 
 def main():
-    if len(sys.argv) != 3:
-        print("Usage: python3 scripts/backup-store.py <org> <store-id>")
-        sys.exit(1)
+    ap = argparse.ArgumentParser(
+        description="Back up a StoreConnect store record and all related records.")
+    ap.add_argument('org', help='sf org alias')
+    ap.add_argument('store_id', help='s_c__Store__c record Id')
+    ap.add_argument(
+        '--incremental', action='store_true',
+        help="Skip the theme pull when the theme is unchanged since the last "
+             "backup (aggregate COUNT/MAX(LastModifiedDate) over Theme_Template "
+             "vs the cached .theme-sync.json stamp). Store/child pulls stay "
+             "unconditional. Default: full pull.")
+    ap.add_argument(
+        '--force', action='store_true',
+        help="Force a full pull even with --incremental (re-pull the theme and "
+             "rewrite the stamp).")
+    args = ap.parse_args()
 
-    org, store_id = sys.argv[1], sys.argv[2]
-    backup_store(org, store_id)
+    backup_store(args.org, args.store_id,
+                 incremental=args.incremental, force=args.force)
     print("\nDone.")
 
 
