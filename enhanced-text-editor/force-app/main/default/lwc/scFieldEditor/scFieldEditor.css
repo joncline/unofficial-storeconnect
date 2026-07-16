@@ -1,0 +1,1105 @@
+/* ============================================
+   RICH TEXT RELOADED - Main Styles
+   ============================================ */
+
+/* Host-level CSS custom properties */
+:host {
+    --rtr-editor-height: 300px;
+    /* Approx height of the rich-text editor chrome (toolbar + borders). */
+    --rtr-editor-chrome: 50px;
+    /* Chrome around lightning-textarea when label is hidden (just borders + padding). */
+    --rtr-textarea-chrome: 12px;
+}
+
+/* Component Wrapper */
+.component-wrapper {
+    position: relative;
+}
+
+/* Label Row with Actions */
+.label-with-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.label-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.label-content label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.label-content span {
+    font-weight: 400;
+    color: #3e3e3c;
+    font-size: 0.75rem;
+}
+
+/* Utility Icons on Label Row */
+.label-utility-icons {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.view-mode-label {
+    font-size: 0.7rem;
+    color: #706e6b;
+    line-height: 1.75rem;
+    user-select: none;
+}
+
+.label-utility-icons lightning-button-icon {
+    --slds-c-icon-color-foreground-default: #706e6b;
+}
+
+.label-utility-icons lightning-button-icon:hover {
+    --slds-c-icon-color-foreground-default: #0176d3;
+}
+
+/* Edit Mode Header */
+.edit-mode-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.edit-mode-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.edit-mode-label label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.edit-mode-label span {
+    font-weight: 400;
+    color: #3e3e3c;
+    font-size: 0.75rem;
+}
+
+.edit-mode-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.edit-mode-actions lightning-button-icon {
+    --slds-c-icon-color-foreground-default: #706e6b;
+}
+
+.edit-mode-actions lightning-button-icon:hover {
+    --slds-c-icon-color-foreground-default: #0176d3;
+}
+
+.save-icon {
+    --slds-c-icon-color-foreground-default: #2e844a;
+}
+
+.save-icon:hover {
+    --slds-c-icon-color-foreground-default: #194e31;
+}
+
+/* Read-only Indicator (shown when user lacks FLS edit permission) */
+.readonly-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    color: #706e6b;
+    cursor: help;
+}
+
+.readonly-indicator lightning-icon {
+    --slds-c-icon-color-foreground-default: #706e6b;
+}
+
+.readonly-label {
+    font-size: 0.75rem;
+    color: #706e6b;
+}
+
+/* Inline save error banner — persists until dismissed or save succeeds */
+.save-error-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.5rem;
+    background-color: #fef1ee;
+    border: 1px solid #ea7d6c;
+    border-left: 4px solid #c23934;
+    border-radius: 0.25rem;
+    color: #481b13;
+}
+
+.save-error-text {
+    flex: 1;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.save-error-dismiss {
+    flex-shrink: 0;
+    --slds-c-icon-color-foreground-default: #481b13;
+}
+
+/* Backup Indicator */
+.backup-indicator {
+    position: relative;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    background-color: #fef0cd;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.backup-indicator:hover {
+    background-color: #fde8a8;
+}
+
+.backup-icon {
+    --slds-c-icon-color-foreground-default: #b86e00;
+}
+
+/* ============================================
+   Content Wrapper
+   ============================================ */
+
+/* Content Wrapper */
+.slds-form-element__control {
+    position: relative;
+}
+
+.content-wrapper {
+    position: relative;
+}
+
+.content-wrapper.read-mode {
+    overflow-y: auto;
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    position: relative;
+    transition: border-color 0.1s ease-in-out, background-color 0.1s ease-in-out;
+}
+
+.content-wrapper.read-mode:hover {
+    border-color: #c9c7c5;
+    background-color: #fafaf9;
+}
+
+.content-wrapper.edit-mode {
+    overflow: visible;
+    border: none;
+    background: transparent;
+    position: relative;
+}
+
+/* Rich Text Content - Matches Salesforce standard read-only field output */
+.richtext-content {
+    width: 100%;
+}
+
+/* SLDS Rich Text Editor Output styling for read mode */
+.slds-rich-text-editor__output {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* Source Display (Read Mode) */
+.source-display {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: #f3f3f3;
+    border-radius: 0.125rem;
+    padding: 0.5rem;
+}
+
+.source-display pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #181818;
+}
+
+.source-display code {
+    font-family: inherit;
+}
+
+/* ============================================
+   Edit Mode - Editor Containers
+   ============================================ */
+
+.editor-container {
+    display: block;
+    position: relative;
+    border-radius: 0.25rem;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/*
+ * Rich Text Editor Height Fix
+ * The container has a fixed height (= editHeight). The internal textarea
+ * is sized to editHeight minus the toolbar + border chrome so the editor
+ * fills the container without bleeding past it.
+ */
+.richtext-editor {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    --slds-c-textarea-sizing-min-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-editor-chrome, 50px));
+    --slds-c-textarea-sizing-max-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-editor-chrome, 50px));
+}
+
+
+/* Source Editor Container */
+.source-editor-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* Source Editor - lightning-textarea styling using styling hooks */
+.source-editor {
+    flex: 1;
+    width: 100%;
+    /* Label is hidden via variant="label-hidden"; chrome is just borders + padding. */
+    --slds-c-textarea-sizing-min-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-textarea-chrome, 12px));
+    --slds-c-textarea-sizing-max-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-textarea-chrome, 12px));
+    /* Monospace font for source code */
+    --slds-c-textarea-text-font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    --slds-c-textarea-text-font-size: 0.8125rem;
+    --slds-c-textarea-text-line-height: 1.5;
+    --slds-c-textarea-color-background: #f3f3f3;
+}
+
+/* ============================================
+   Markdown Display (Read Mode)
+   ============================================ */
+
+.markdown-display {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: 0.5rem;
+    line-height: 1.6;
+    color: #181818;
+}
+
+.markdown-display h1,
+.markdown-display h2,
+.markdown-display h3,
+.markdown-display h4,
+.markdown-display h5,
+.markdown-display h6 {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #181818;
+}
+
+.markdown-display h1 { font-size: 1.75rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.markdown-display h2 { font-size: 1.5rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.markdown-display h3 { font-size: 1.25rem; }
+.markdown-display h4 { font-size: 1.125rem; }
+.markdown-display h5 { font-size: 1rem; }
+.markdown-display h6 { font-size: 0.875rem; color: #706e6b; }
+
+.markdown-display p {
+    margin: 0 0 0.75rem 0;
+}
+
+.markdown-display strong {
+    font-weight: 700;
+}
+
+.markdown-display em {
+    font-style: italic;
+}
+
+.markdown-display del {
+    text-decoration: line-through;
+    color: #706e6b;
+}
+
+.markdown-display code {
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.875em;
+    background-color: #f3f3f3;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    color: #c23934;
+}
+
+.markdown-display pre {
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    margin: 0.75rem 0;
+    overflow-x: auto;
+}
+
+.markdown-display pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #181818;
+}
+
+.markdown-display blockquote {
+    border-left: 4px solid #c9c7c5;
+    margin: 0.75rem 0;
+    padding: 0.5rem 0 0.5rem 1rem;
+    color: #706e6b;
+    background-color: #f3f3f3;
+}
+
+.markdown-display ul,
+.markdown-display ol {
+    margin: 0.75rem 0;
+    padding-left: 1.5rem;
+}
+
+.markdown-display li {
+    margin-bottom: 0.25rem;
+}
+
+.markdown-display hr {
+    border: none;
+    border-top: 1px solid #c9c7c5;
+    margin: 1rem 0;
+}
+
+.markdown-display a {
+    color: #0176d3;
+    text-decoration: none;
+}
+
+.markdown-display a:hover {
+    text-decoration: underline;
+}
+
+.markdown-display img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.25rem;
+}
+
+/* ============================================
+   Markdown Editor (Edit Mode)
+   ============================================ */
+
+.markdown-editor-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.markdown-editor-wrapper {
+    display: flex;
+    gap: 0.75rem;
+    height: 100%;
+}
+
+.markdown-textarea-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.markdown-preview-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #c9c7c5;
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.markdown-preview-label {
+    padding: 0.5rem 0.75rem;
+    background: #f3f3f3;
+    border-bottom: 1px solid #c9c7c5;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #706e6b;
+}
+
+.markdown-preview {
+    flex: 1;
+    padding: 0.75rem;
+    overflow: auto;
+    background: #fff;
+    line-height: 1.6;
+}
+
+/* Apply same markdown styles to preview */
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4,
+.markdown-preview h5,
+.markdown-preview h6 {
+    margin-top: 0.5rem;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.markdown-preview h1 { font-size: 1.5rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.markdown-preview h2 { font-size: 1.25rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.markdown-preview h3 { font-size: 1.125rem; }
+.markdown-preview h4 { font-size: 1rem; }
+.markdown-preview h5 { font-size: 0.875rem; }
+.markdown-preview h6 { font-size: 0.8125rem; color: #706e6b; }
+
+.markdown-preview p { margin: 0 0 0.5rem 0; }
+.markdown-preview strong { font-weight: 700; }
+.markdown-preview em { font-style: italic; }
+.markdown-preview del { text-decoration: line-through; color: #706e6b; }
+
+.markdown-preview code {
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.875em;
+    background-color: #f3f3f3;
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.125rem;
+    color: #c23934;
+}
+
+.markdown-preview pre {
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    margin: 0.5rem 0;
+    overflow-x: auto;
+}
+
+.markdown-preview pre code {
+    background: none;
+    padding: 0;
+    color: #181818;
+}
+
+.markdown-preview blockquote {
+    border-left: 3px solid #c9c7c5;
+    margin: 0.5rem 0;
+    padding: 0.25rem 0 0.25rem 0.75rem;
+    color: #706e6b;
+    background-color: #f3f3f3;
+}
+
+.markdown-preview ul,
+.markdown-preview ol {
+    margin: 0.5rem 0;
+    padding-left: 1.25rem;
+}
+
+.markdown-preview li { margin-bottom: 0.125rem; }
+.markdown-preview hr { border: none; border-top: 1px solid #c9c7c5; margin: 0.75rem 0; }
+.markdown-preview a { color: #0176d3; text-decoration: none; }
+.markdown-preview a:hover { text-decoration: underline; }
+.markdown-preview img { max-width: 100%; height: auto; }
+
+/* Native textarea base — used by both markdown editors */
+.sfe-textarea {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #181818;
+    background-color: #fff;
+    resize: none;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.sfe-textarea:focus {
+    border-color: #0176d3;
+    box-shadow: 0 0 0 1px #0176d3;
+}
+
+/* Markdown editor textarea sizing */
+.markdown-textarea-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.markdown-editor {
+    flex: 1;
+    width: 100%;
+    --slds-c-textarea-sizing-min-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-textarea-chrome, 12px));
+    --slds-c-textarea-sizing-max-height: calc(var(--rtr-editor-height, 300px) - var(--rtr-textarea-chrome, 12px));
+    --slds-c-textarea-text-font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    --slds-c-textarea-text-font-size: 0.8125rem;
+    --slds-c-textarea-text-line-height: 1.5;
+}
+
+/* ============================================
+   Resize Handle - Bottom Right Corner
+   ============================================ */
+
+.resize-handle {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    border-bottom-right-radius: 0.25rem;
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+}
+
+.resize-handle:hover {
+    opacity: 1;
+}
+
+.resize-icon {
+    width: 10px;
+    height: 10px;
+    color: #706e6b;
+}
+
+/* Resizing state - applied to body */
+:global(.richtext-resizing),
+:global(.richtext-resizing *) {
+    cursor: nwse-resize !important;
+    user-select: none !important;
+}
+
+/* ============================================
+   Fullscreen Modal
+   ============================================ */
+
+.fullscreen-modal {
+    z-index: 9100;
+}
+
+.fullscreen-modal .slds-modal__container {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+}
+
+.fullscreen-modal .slds-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    flex-shrink: 0;
+    position: relative; /* anchor close button */
+    padding-right: 3rem; /* reserve space on the right for close X */
+}
+
+.fullscreen-modal .slds-modal__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    margin-right: 3rem; /* keep title clear of close X */
+}
+
+.fullscreen-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding-right: 2.5rem; /* avoid extending underneath close X */
+    flex-wrap: wrap;
+}
+
+.fullscreen-content {
+    height: calc(100vh - 60px);
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Fullscreen Rich Text View */
+.fullscreen-richtext {
+    width: 100%;
+    min-height: 100%;
+}
+
+/* Fullscreen Source View */
+.fullscreen-source {
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 1rem;
+    min-height: 100%;
+}
+
+.fullscreen-source pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+/* Fullscreen Rich Text Editor - Use styling hooks for height */
+.fullscreen-richtext-editor {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* Use styling hooks for fullscreen - calc viewport minus header and padding */
+    --slds-c-textarea-sizing-min-height: calc(100vh - 200px);
+    --slds-c-textarea-sizing-max-height: calc(100vh - 200px);
+}
+
+
+/* Fullscreen Source Editor - lightning-textarea styling using styling hooks */
+.fullscreen-source-editor {
+    width: 100%;
+    flex: 1;
+    /* Use styling hooks for fullscreen textarea */
+    --slds-c-textarea-sizing-min-height: calc(100vh - 200px);
+    --slds-c-textarea-sizing-max-height: calc(100vh - 200px);
+    /* Monospace font for source code */
+    --slds-c-textarea-text-font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    --slds-c-textarea-text-font-size: 0.8125rem;
+    --slds-c-textarea-text-line-height: 1.5;
+    --slds-c-textarea-color-background: #f3f3f3;
+}
+
+/* Fullscreen Markdown View */
+.fullscreen-markdown {
+    width: 100%;
+    min-height: 100%;
+    padding: 1rem;
+    line-height: 1.6;
+}
+
+/* Apply markdown-display styles to fullscreen */
+.fullscreen-markdown h1,
+.fullscreen-markdown h2,
+.fullscreen-markdown h3,
+.fullscreen-markdown h4,
+.fullscreen-markdown h5,
+.fullscreen-markdown h6 {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.fullscreen-markdown h1 { font-size: 2rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.fullscreen-markdown h2 { font-size: 1.75rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.fullscreen-markdown h3 { font-size: 1.5rem; }
+.fullscreen-markdown h4 { font-size: 1.25rem; }
+.fullscreen-markdown h5 { font-size: 1.125rem; }
+.fullscreen-markdown h6 { font-size: 1rem; color: #706e6b; }
+
+.fullscreen-markdown p { margin: 0 0 1rem 0; }
+.fullscreen-markdown strong { font-weight: 700; }
+.fullscreen-markdown em { font-style: italic; }
+.fullscreen-markdown del { text-decoration: line-through; color: #706e6b; }
+
+.fullscreen-markdown code {
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.875em;
+    background-color: #f3f3f3;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    color: #c23934;
+}
+
+.fullscreen-markdown pre {
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 1rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+}
+
+.fullscreen-markdown pre code {
+    background: none;
+    padding: 0;
+    color: #181818;
+}
+
+.fullscreen-markdown blockquote {
+    border-left: 4px solid #c9c7c5;
+    margin: 1rem 0;
+    padding: 0.5rem 0 0.5rem 1rem;
+    color: #706e6b;
+    background-color: #f3f3f3;
+}
+
+.fullscreen-markdown ul,
+.fullscreen-markdown ol {
+    margin: 1rem 0;
+    padding-left: 2rem;
+}
+
+.fullscreen-markdown li { margin-bottom: 0.25rem; }
+.fullscreen-markdown hr { border: none; border-top: 1px solid #c9c7c5; margin: 1.5rem 0; }
+.fullscreen-markdown a { color: #0176d3; text-decoration: none; }
+.fullscreen-markdown a:hover { text-decoration: underline; }
+.fullscreen-markdown img { max-width: 100%; height: auto; border-radius: 0.25rem; }
+
+/* Fullscreen Markdown Editor */
+.fullscreen-markdown-editor-wrapper {
+    display: flex;
+    gap: 1rem;
+    height: 100%;
+    width: 100%;
+}
+
+.fullscreen-markdown-textarea-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fullscreen-markdown-preview-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #c9c7c5;
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.fullscreen-markdown-preview {
+    flex: 1;
+    padding: 1rem;
+    overflow: auto;
+    background: #fff;
+    line-height: 1.6;
+}
+
+/* Apply fullscreen markdown styles to preview */
+.fullscreen-markdown-preview h1,
+.fullscreen-markdown-preview h2,
+.fullscreen-markdown-preview h3,
+.fullscreen-markdown-preview h4,
+.fullscreen-markdown-preview h5,
+.fullscreen-markdown-preview h6 {
+    margin-top: 0.75rem;
+    margin-bottom: 0.375rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.fullscreen-markdown-preview h1 { font-size: 1.75rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.fullscreen-markdown-preview h2 { font-size: 1.5rem; border-bottom: 1px solid #c9c7c5; padding-bottom: 0.25rem; }
+.fullscreen-markdown-preview h3 { font-size: 1.25rem; }
+.fullscreen-markdown-preview h4 { font-size: 1.125rem; }
+.fullscreen-markdown-preview h5 { font-size: 1rem; }
+.fullscreen-markdown-preview h6 { font-size: 0.875rem; color: #706e6b; }
+
+.fullscreen-markdown-preview p { margin: 0 0 0.75rem 0; }
+.fullscreen-markdown-preview strong { font-weight: 700; }
+.fullscreen-markdown-preview em { font-style: italic; }
+.fullscreen-markdown-preview del { text-decoration: line-through; color: #706e6b; }
+
+.fullscreen-markdown-preview code {
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 0.875em;
+    background-color: #f3f3f3;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    color: #c23934;
+}
+
+.fullscreen-markdown-preview pre {
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    margin: 0.75rem 0;
+    overflow-x: auto;
+}
+
+.fullscreen-markdown-preview pre code { background: none; padding: 0; color: #181818; }
+
+.fullscreen-markdown-preview blockquote {
+    border-left: 4px solid #c9c7c5;
+    margin: 0.75rem 0;
+    padding: 0.5rem 0 0.5rem 1rem;
+    color: #706e6b;
+    background-color: #f3f3f3;
+}
+
+.fullscreen-markdown-preview ul,
+.fullscreen-markdown-preview ol {
+    margin: 0.75rem 0;
+    padding-left: 1.5rem;
+}
+
+.fullscreen-markdown-preview li { margin-bottom: 0.25rem; }
+.fullscreen-markdown-preview hr { border: none; border-top: 1px solid #c9c7c5; margin: 1rem 0; }
+.fullscreen-markdown-preview a { color: #0176d3; text-decoration: none; }
+.fullscreen-markdown-preview a:hover { text-decoration: underline; }
+.fullscreen-markdown-preview img { max-width: 100%; height: auto; }
+
+.fullscreen-markdown-editor {
+    width: 100%;
+    flex: 1;
+    --slds-c-textarea-sizing-min-height: calc(100vh - 200px);
+    --slds-c-textarea-sizing-max-height: calc(100vh - 200px);
+    --slds-c-textarea-text-font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    --slds-c-textarea-text-font-size: 0.8125rem;
+    --slds-c-textarea-text-line-height: 1.5;
+}
+
+/* ============================================
+   Modal Close Button Fix
+   ============================================ */
+
+/* Fix modal header positioning context */
+.slds-modal__header {
+    position: relative;
+}
+
+/* Ensure modal close buttons are visible and properly positioned */
+.slds-modal__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 2; /* above actions/buttons */
+}
+
+/* Reset any conflicting label styles in modal headers */
+.slds-modal__header .slds-form-element__label {
+    display: inline-block;
+    padding: 0;
+    margin: 0;
+}
+
+/* Fullscreen modal close button - inverse variant for dark header */
+.fullscreen-modal .slds-modal__close {
+    --slds-c-icon-color-foreground-default: #ffffff;
+}
+
+.fullscreen-modal .slds-modal__close:hover {
+    --slds-c-icon-color-foreground-default: #f3f3f3;
+}
+
+/* Comparison modal has light header, use dark icon */
+.slds-modal:not(.fullscreen-modal) .slds-modal__close {
+    --slds-c-icon-color-foreground-default: #706e6b;
+}
+
+.slds-modal:not(.fullscreen-modal) .slds-modal__close:hover {
+    --slds-c-icon-color-foreground-default: #181818;
+}
+
+/* ============================================
+   Comparison Modal
+   ============================================ */
+
+.comparison-container {
+    display: flex;
+    gap: 1rem;
+    min-height: 300px;
+}
+
+.comparison-container.side-by-side {
+    flex-direction: row;
+}
+
+.comparison-container.stacked {
+    flex-direction: column;
+}
+
+.comparison-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #c9c7c5;
+    border-radius: 0.25rem;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.comparison-header {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    background: #f3f3f3;
+    border-bottom: 1px solid #c9c7c5;
+    position: relative;           /* anchor close button in comparison modal */
+    padding-right: 3rem;          /* reserve space for close X */
+}
+
+.backup-panel .comparison-header {
+    background: #fef0cd;
+}
+
+.comparison-content {
+    flex: 1;
+    padding: 0.75rem;
+    overflow: auto;
+    max-height: 400px;
+    background: #fff;
+}
+
+.comparison-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 0.5rem;
+    color: #706e6b;
+}
+
+.comparison-divider-stacked {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0.5rem 0;
+    color: #706e6b;
+}
+
+/* ============================================
+   Responsive Adjustments
+   ============================================ */
+
+@media (max-width: 768px) {
+    .label-row {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .action-icons {
+        flex-wrap: wrap;
+    }
+
+    .fullscreen-header-actions {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .comparison-container.side-by-side {
+        flex-direction: column;
+    }
+
+    .comparison-content {
+        max-height: 250px;
+    }
+
+    /* Stack markdown editor and preview on mobile */
+    .markdown-editor-wrapper {
+        flex-direction: column;
+    }
+
+    .markdown-preview-container {
+        max-height: 200px;
+    }
+
+    .fullscreen-markdown-editor-wrapper {
+        flex-direction: column;
+    }
+
+    .fullscreen-markdown-preview-container {
+        max-height: 40vh;
+    }
+}
+
+/* ============================================
+   Accessibility
+   ============================================ */
+
+.resize-handle:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: -2px;
+}
+
+.backup-indicator:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .content-wrapper {
+        border-color: #000;
+    }
+
+    .comparison-panel {
+        border-color: #000;
+    }
+
+    .resize-icon {
+        color: #000;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .resize-handle,
+    .backup-indicator {
+        transition: none;
+    }
+}
+
+/* ============================================
+   Print Styles
+   ============================================ */
+
+@media print {
+    .action-icons,
+    .resize-handle,
+    .backup-indicator {
+        display: none;
+    }
+
+    .content-wrapper {
+        border: none;
+        max-height: none !important;
+    }
+}

@@ -1,0 +1,557 @@
+<template>
+    <!-- Loading State -->
+    <template lwc:if={isLoading}>
+        <div class="slds-spinner_container slds-is-relative" style="min-height: 100px;">
+            <div role="status" class="slds-spinner slds-spinner_medium">
+                <span class="slds-assistive-text">Loading</span>
+                <div class="slds-spinner__dot-a"></div>
+                <div class="slds-spinner__dot-b"></div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template lwc:if={hasError}>
+        <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+            <lightning-icon icon-name="utility:error" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+            <span>{error}</span>
+        </div>
+    </template>
+
+    <!-- Main Content -->
+    <template lwc:if={isNotLoading}>
+        <div style="padding-left: 1.875rem; padding-right: 1.875rem;" class="component-wrapper">
+            <!-- Read Mode -->
+            <template lwc:if={isNotEditing}>
+                <div class="slds-form-element">
+                    <!-- Label with utility icons -->
+                    <div class="slds-form-element__label label-with-actions">
+                        <div class="label-content slds-form-element__label">
+                            <span>{fieldLabel}</span>
+                            <template lwc:if={hasHelpText}>
+                                <lightning-helptext content={fieldHelpText}></lightning-helptext>
+                            </template>
+                        </div>
+
+                        <!-- Utility Icons on Label Row -->
+                        <div class="label-utility-icons">
+                            <!-- Backup Indicator -->
+                            <template lwc:if={hasBackup}>
+                                <button
+                                    class="slds-button slds-button_icon backup-indicator"
+                                    title="Unsaved changes recovered - Click to view"
+                                    onclick={handleBackupClick}>
+                                    <lightning-icon
+                                        icon-name="utility:clock"
+                                        size="x-small"
+                                        alternative-text="Backup available"
+                                        class="backup-icon">
+                                    </lightning-icon>
+                                </button>
+                            </template>
+
+                            <!-- View Mode Label + Toggle -->
+                            <template lwc:if={canToggleView}>
+                                <span class="view-mode-label">{viewModeLabel}</span>
+                                <lightning-button-icon
+                                    icon-name={viewModeIconName}
+                                    alternative-text={viewModeTooltip}
+                                    title={viewModeTooltip}
+                                    variant="bare"
+                                    onclick={handleToggleView}>
+                                </lightning-button-icon>
+                            </template>
+
+                            <!-- Fullscreen -->
+                            <lightning-button-icon
+                                icon-name="utility:expand_alt"
+                                alternative-text="Fullscreen"
+                                title="Fullscreen"
+                                variant="bare"
+                                onclick={handleFullscreen}>
+                            </lightning-button-icon>
+
+                            <!-- Edit Button (only when user has FLS update + object updateable) -->
+                            <template lwc:if={canEdit}>
+                                <lightning-button-icon
+                                    icon-name="utility:edit"
+                                    alternative-text="Edit"
+                                    title="Edit"
+                                    variant="bare"
+                                    onclick={handleEdit}>
+                                </lightning-button-icon>
+                            </template>
+
+                            <!-- Read-only indicator when user can't edit -->
+                            <template lwc:else>
+                                <span class="readonly-indicator" title={readOnlyTooltip}>
+                                    <lightning-icon
+                                        icon-name="utility:lock"
+                                        size="xx-small"
+                                        alternative-text="Read-only">
+                                    </lightning-icon>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Content Area -->
+                    <div class="slds-form-element__control">
+                        <div class="content-wrapper read-mode" style={contentHeightStyle}>
+                            <template lwc:if={isRichtextView}>
+                                <lightning-formatted-rich-text
+                                    value={displayValue}
+                                    class="slds-rich-text-editor__output richtext-content">
+                                </lightning-formatted-rich-text>
+                            </template>
+
+                            <template lwc:if={isSourceView}>
+                                <div class="source-display">
+                                    <pre><code>{displayValue}</code></pre>
+                                </div>
+                            </template>
+
+                            <template lwc:if={isMarkdownView}>
+                                <div class="markdown-display markdown-content" lwc:dom="manual"></div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Edit Mode -->
+            <template lwc:else>
+                <!-- Inline save error (persistent until dismissed or save succeeds) -->
+                <template lwc:if={hasSaveError}>
+                    <div class="save-error-banner" role="alert">
+                        <lightning-icon icon-name="utility:error" size="x-small" variant="error" class="slds-m-right_x-small"></lightning-icon>
+                        <span class="save-error-text">
+                            <strong>Last save failed:</strong> {saveError}
+                        </span>
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            alternative-text="Dismiss"
+                            title="Dismiss"
+                            variant="bare"
+                            size="small"
+                            class="save-error-dismiss"
+                            onclick={handleDismissSaveError}>
+                        </lightning-button-icon>
+                    </div>
+                </template>
+
+                <!-- Edit Mode Header with Actions -->
+                <div class="edit-mode-header">
+                    <div class="edit-mode-label">
+                        <label>
+                            <span>{fieldLabel}</span>
+                        </label>
+                        <template lwc:if={hasHelpText}>
+                            <lightning-helptext content={fieldHelpText}></lightning-helptext>
+                        </template>
+                    </div>
+
+                    <!-- Edit Mode Actions -->
+                    <div class="edit-mode-actions">
+                        <!-- Backup Indicator -->
+                        <template lwc:if={hasBackup}>
+                            <button
+                                class="slds-button slds-button_icon backup-indicator"
+                                title="Unsaved changes recovered - Click to view"
+                                onclick={handleBackupClick}>
+                                <lightning-icon
+                                    icon-name="utility:clock"
+                                    size="x-small"
+                                    alternative-text="Backup available"
+                                    class="backup-icon">
+                                </lightning-icon>
+                            </button>
+                        </template>
+
+                        <!-- View Mode Label + Toggle -->
+                        <template lwc:if={canToggleView}>
+                            <span class="view-mode-label">{viewModeLabel}</span>
+                            <lightning-button-icon
+                                icon-name={viewModeIconName}
+                                alternative-text={viewModeTooltip}
+                                title={viewModeTooltip}
+                                variant="bare"
+                                onclick={handleToggleView}>
+                            </lightning-button-icon>
+                        </template>
+
+                        <!-- Media Library (richtext mode only, when URL configured) -->
+                        <template lwc:if={showMediaLibraryButton}>
+                            <lightning-button-icon
+                                icon-name="utility:photo"
+                                alternative-text="Media Library"
+                                title="Open Media Library"
+                                variant="bare"
+                                onclick={handleOpenMediaLibrary}>
+                            </lightning-button-icon>
+                        </template>
+
+                        <!-- Markdown Help (markdown mode only) -->
+                        <template lwc:if={showMarkdownHelpButton}>
+                            <lightning-button-icon
+                                icon-name="utility:help"
+                                alternative-text="Markdown Help"
+                                title="Markdown syntax reference"
+                                variant="bare"
+                                onclick={handleOpenMarkdownHelp}>
+                            </lightning-button-icon>
+                        </template>
+
+                        <!-- Fullscreen -->
+                        <lightning-button-icon
+                            icon-name="utility:expand_alt"
+                            alternative-text="Fullscreen"
+                            title="Fullscreen"
+                            variant="bare"
+                            onclick={handleFullscreen}>
+                        </lightning-button-icon>
+
+                        <!-- Cancel -->
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            alternative-text="Cancel"
+                            title="Cancel"
+                            variant="bare"
+                            onclick={handleCancel}>
+                        </lightning-button-icon>
+
+                        <!-- Save -->
+                        <lightning-button-icon
+                            icon-name="utility:check"
+                            alternative-text="Save"
+                            title="Save"
+                            variant="bare"
+                            class="save-icon"
+                            disabled={isSaving}
+                            onclick={handleSave}>
+                        </lightning-button-icon>
+                    </div>
+                </div>
+
+                <div class="content-wrapper edit-mode">
+                    <template lwc:if={isRichtextView}>
+                        <div class="editor-container" style={editContentHeightStyle}>
+                            <lightning-input-rich-text
+                                value={draftValue}
+                                onchange={handleChange}
+                                label={fieldLabel}
+                                formats={richtextFormats}
+                                class="richtext-editor">
+                            </lightning-input-rich-text>
+                        </div>
+                    </template>
+
+                    <template lwc:if={isSourceView}>
+                        <div class="source-editor-container" style={editContentHeightStyle}>
+                            <lightning-textarea
+                                value={draftValue}
+                                onchange={handleChange}
+                                label={fieldLabel}
+                                variant="label-hidden"
+                                class="source-editor">
+                            </lightning-textarea>
+                        </div>
+                    </template>
+
+                    <template lwc:if={isMarkdownView}>
+                        <div class="markdown-editor-container" style={editContentHeightStyle}>
+                            <div class="markdown-editor-wrapper">
+                                <div class="markdown-textarea-container">
+                                    <lightning-textarea
+                                        value={draftValue}
+                                        onchange={handleChange}
+                                        label={fieldLabel}
+                                        variant="label-hidden"
+                                        class="markdown-editor">
+                                    </lightning-textarea>
+                                </div>
+                                <div class="markdown-preview-container">
+                                    <div class="markdown-preview-label">Preview</div>
+                                    <div class="markdown-preview markdown-content" lwc:dom="manual"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Resize Handle -->
+                    <div class="resize-handle"
+                         onmousedown={handleResizeStart}
+                         ontouchstart={handleResizeStart}>
+                        <svg class="resize-icon" viewBox="0 0 10 10" aria-hidden="true">
+                            <path d="M0 10 L10 0 M4 10 L10 4 M8 10 L10 8" stroke="currentColor" stroke-width="1" fill="none"/>
+                        </svg>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <!-- Fullscreen Modal -->
+    <template lwc:if={isFullscreen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open slds-modal_large fullscreen-modal">
+            <div class="slds-modal__container">
+                <!-- Modal Header -->
+                <header class="slds-modal__header">
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        alternative-text="Close"
+                        title="Close"
+                        variant="bare"
+                        class="slds-modal__close"
+                        onclick={handleCloseFullscreen}>
+                    </lightning-button-icon>
+
+                    <h2 class="slds-modal__title slds-hyphenate">
+                        {fieldLabel}
+                        <template lwc:if={hasHelpText}>
+                            <lightning-helptext content={fieldHelpText}></lightning-helptext>
+                        </template>
+                    </h2>
+
+                    <!-- Fullscreen Header Actions -->
+                    <div class="fullscreen-header-actions">
+                        <!-- View Mode Label + Toggle -->
+                        <template lwc:if={canToggleView}>
+                            <span class="view-mode-label">{viewModeLabel}</span>
+                            <lightning-button-icon
+                                icon-name={viewModeIconName}
+                                alternative-text={viewModeTooltip}
+                                title={viewModeTooltip}
+                                variant="border-filled"
+                                onclick={handleToggleView}>
+                            </lightning-button-icon>
+                        </template>
+
+                        <template lwc:if={isNotEditing}>
+                            <template lwc:if={canEdit}>
+                                <lightning-button
+                                    label="Edit"
+                                    variant="neutral"
+                                    onclick={handleEdit}>
+                                </lightning-button>
+                            </template>
+                            <template lwc:else>
+                                <span class="readonly-indicator" title={readOnlyTooltip}>
+                                    <lightning-icon icon-name="utility:lock" size="x-small" alternative-text="Read-only"></lightning-icon>
+                                    <span class="readonly-label">Read-only</span>
+                                </span>
+                            </template>
+                        </template>
+
+                        <template lwc:else>
+                            <!-- Media Library (richtext mode only, when URL configured) -->
+                            <template lwc:if={showMediaLibraryButton}>
+                                <lightning-button-icon
+                                    icon-name="utility:photo"
+                                    alternative-text="Media Library"
+                                    title="Open Media Library"
+                                    variant="border-filled"
+                                    onclick={handleOpenMediaLibrary}>
+                                </lightning-button-icon>
+                            </template>
+
+                            <!-- Markdown Help (markdown mode only) -->
+                            <template lwc:if={showMarkdownHelpButton}>
+                                <lightning-button-icon
+                                    icon-name="utility:help"
+                                    alternative-text="Markdown Help"
+                                    title="Markdown syntax reference"
+                                    variant="border-filled"
+                                    onclick={handleOpenMarkdownHelp}>
+                                </lightning-button-icon>
+                            </template>
+
+                            <lightning-button
+                                label="Cancel"
+                                variant="neutral"
+                                disabled={isSaving}
+                                onclick={handleCancel}>
+                            </lightning-button>
+
+                            <lightning-button
+                                label="Save"
+                                variant="brand"
+                                disabled={isSaving}
+                                onclick={handleSave}>
+                            </lightning-button>
+                        </template>
+                    </div>
+                </header>
+
+                <!-- Modal Body -->
+                <div class="slds-modal__content slds-p-around_medium fullscreen-content">
+                    <!-- Read Mode Fullscreen -->
+                    <template lwc:if={isNotEditing}>
+                        <template lwc:if={isRichtextView}>
+                            <lightning-formatted-rich-text
+                                value={displayValue}
+                                class="fullscreen-richtext">
+                            </lightning-formatted-rich-text>
+                        </template>
+
+                        <template lwc:if={isSourceView}>
+                            <div class="fullscreen-source">
+                                <pre><code>{displayValue}</code></pre>
+                            </div>
+                        </template>
+
+                        <template lwc:if={isMarkdownView}>
+                            <div class="fullscreen-markdown markdown-content" lwc:dom="manual"></div>
+                        </template>
+                    </template>
+
+                    <!-- Edit Mode Fullscreen -->
+                    <template lwc:else>
+                        <template lwc:if={isRichtextView}>
+                            <lightning-input-rich-text
+                                value={draftValue}
+                                onchange={handleChange}
+                                label-hidden
+                                formats={richtextFormats}
+                                style={fullscreenEditorStyle}
+                                class="fullscreen-richtext-editor">
+                            </lightning-input-rich-text>
+                        </template>
+
+                        <template lwc:if={isSourceView}>
+                            <lightning-textarea
+                                value={draftValue}
+                                onchange={handleChange}
+                                label="Source Code"
+                                label-hidden
+                                class="fullscreen-source-editor"
+                                variant="label-hidden">
+                            </lightning-textarea>
+                        </template>
+
+                        <template lwc:if={isMarkdownView}>
+                            <div class="fullscreen-markdown-editor-wrapper">
+                                <div class="fullscreen-markdown-textarea-container">
+                                    <lightning-textarea
+                                        value={draftValue}
+                                        onchange={handleChange}
+                                        label="Markdown"
+                                        label-hidden
+                                        class="fullscreen-markdown-editor"
+                                        variant="label-hidden">
+                                    </lightning-textarea>
+                                </div>
+                                <div class="fullscreen-markdown-preview-container">
+                                    <div class="markdown-preview-label">Preview</div>
+                                    <div class="fullscreen-markdown-preview markdown-content" lwc:dom="manual"></div>
+                                </div>
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- Backup Comparison Modal -->
+    <template lwc:if={showComparisonModal}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="comparison-heading" class="slds-modal slds-fade-in-open slds-modal_large">
+            <div class="slds-modal__container">
+                <!-- Modal Header -->
+                <header class="slds-modal__header">
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        alternative-text="Close"
+                        title="Close"
+                        variant="bare"
+                        class="slds-modal__close"
+                        onclick={handleCloseComparison}>
+                    </lightning-button-icon>
+
+                    <h2 id="comparison-heading" class="slds-modal__title">
+                        <lightning-icon icon-name="utility:clock" size="small" class="slds-m-right_x-small"></lightning-icon>
+                        Recovered Changes Available
+                    </h2>
+                </header>
+
+                <!-- Modal Body -->
+                <div class="slds-modal__content slds-p-around_medium">
+                    <p class="slds-m-bottom_medium slds-text-body_regular">
+                        You have unsaved changes from a previous session. Compare below and choose what to do.
+                    </p>
+
+                    <div class={comparisonContainerClass}>
+                        <!-- Current (Saved) Value -->
+                        <div class="comparison-panel">
+                            <div class="comparison-header">
+                                <lightning-icon icon-name="utility:database" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                <span class="slds-text-title_bold">Current (Saved)</span>
+                            </div>
+                            <div class="comparison-content">
+                                <template lwc:if={isRichtextView}>
+                                    <lightning-formatted-rich-text value={fieldValue}></lightning-formatted-rich-text>
+                                </template>
+                                <template lwc:elseif={isSourceView}>
+                                    <pre><code>{fieldValue}</code></pre>
+                                </template>
+                                <template lwc:else>
+                                    <div class="comparison-markdown-current" lwc:dom="manual"></div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Arrow/Divider -->
+                        <template lwc:if={isNotComparisonStacked}>
+                            <div class="comparison-divider">
+                                <lightning-icon icon-name="utility:forward" size="small"></lightning-icon>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="comparison-divider-stacked">
+                                <lightning-icon icon-name="utility:down" size="small"></lightning-icon>
+                            </div>
+                        </template>
+
+                        <!-- Backup (Recovered) Value -->
+                        <div class="comparison-panel backup-panel">
+                            <div class="comparison-header">
+                                <lightning-icon icon-name="utility:clock" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                <span class="slds-text-title_bold">Recovered (Unsaved)</span>
+                            </div>
+                            <div class="comparison-content">
+                                <template lwc:if={isRichtextView}>
+                                    <lightning-formatted-rich-text value={backupValue}></lightning-formatted-rich-text>
+                                </template>
+                                <template lwc:elseif={isSourceView}>
+                                    <pre><code>{backupValue}</code></pre>
+                                </template>
+                                <template lwc:else>
+                                    <div class="comparison-markdown-backup" lwc:dom="manual"></div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <footer class="slds-modal__footer">
+                    <lightning-button
+                        label="Discard Recovered"
+                        variant="destructive-text"
+                        onclick={handleDiscardBackup}
+                        class="slds-m-right_x-small">
+                    </lightning-button>
+
+                    <lightning-button
+                        label="Load Recovered Changes"
+                        variant="brand"
+                        onclick={handleLoadBackup}>
+                    </lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+    <template lwc:if={showDivider}><hr style="margin-block: 0!important"></template>
+</template>

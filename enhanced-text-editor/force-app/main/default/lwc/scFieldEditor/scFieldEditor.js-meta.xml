@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>StoreConnect Field Editor</masterLabel>
+    <description>A Lightning Web Component for displaying and editing rich text and markdown fields with view modes, fullscreen, resize, and auto-save to local storage.</description>
+
+    <targets>
+        <target>lightning__RecordPage</target>
+        <target>lightning__AppPage</target>
+        <target>lightning__HomePage</target>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage,lightning__AppPage,lightning__HomePage,lightningCommunity__Default">
+            <property
+                name="fieldAPIName"
+                type="String"
+                label="Field API Name"
+                description="The API name of the rich text field to display (e.g., Description, Custom_Rich_Text__c)"
+                required="true"
+                default="Description"/>
+
+            <property
+                name="recordId"
+                type="String"
+                label="Record ID (optional)"
+                description="The record ID. Leave blank on record pages (will be auto-populated). Set this when using on App/Home pages."
+                required="false"/>
+
+            <property
+                name="maxLines"
+                type="Integer"
+                label="Max Lines (Read Mode)"
+                description="Maximum number of lines to display in read mode before scrolling. Default is 25."
+                required="false"
+                default="25"
+                min="5"
+                max="100"/>
+
+            <property
+                name="defaultViewMode"
+                type="String"
+                label="Default View Mode"
+                description="The view mode to open in when no saved user preference exists. Use Markdown or Mixed for fields that store markdown content."
+                datasource="Rich Text,Plain Text,Markdown,Mixed"
+                required="false"
+                default="Rich Text"/>
+
+            <property
+                name="hideDivider"
+                type="Boolean"
+                label="Hide Divider"
+                description="Check to hide the horizontal rule separator below the component."
+                required="false"
+                default="false"/>
+
+            <property
+                name="supportedModes"
+                type="String"
+                label="Supported Modes"
+                description="Comma-separated list of view modes available to users. Valid values: Rich Text, Plain Text, Markdown. Default is all three."
+                required="false"
+                default="Rich Text,Plain Text,Markdown"/>
+
+            <property
+                name="mediaLibraryUrl"
+                type="String"
+                label="Media Library URL"
+                description="URL to the org's media library. Defaults to /lightning/o/s_c__Media__c/home. Override only if your org uses a different path."
+                required="false"
+                default="/lightning/o/s_c__Media__c/home"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>
