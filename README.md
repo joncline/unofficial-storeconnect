@@ -22,6 +22,10 @@ org, including by an AI assistant working directly in your store.
 | [`site-migration/`](site-migration/) | Replicate a StoreConnect store from one org into another — or copy one within an org — catalog, content, theme, and POS, via the `sf` CLI. |
 | [`ai-content-agent/`](ai-content-agent/) | A safe, scoped **API-only user** pattern for letting an AI agent edit StoreConnect content without access to pricing, orders, or customers. |
 | [`event-agenda/`](event-agenda/) | A conference/event agenda: a public filterable schedule page, per-attendee favourites that persist to Salesforce, and an internal Lightning builder app - all from custom objects, Flows, and theme templates. |
+| [`website-import/`](website-import/) | Stand up a new StoreConnect store from an existing external website: extract its catalog, media, taxonomy, homepage content, and styling into Salesforce, driven entirely by the `sf` CLI. |
+| [`enhanced-text-editor/`](enhanced-text-editor/) | A rich-text and markdown field editor LWC for Salesforce record pages, vendored from StoreConnect Labs (GetStoreConnect), so editors can work on StoreConnect markdown fields from the Salesforce side. |
+
+**What is in the wider kit:** every project above is mapped in detail in [`INVENTORY.md`](INVENTORY.md): primitives, org prerequisites, effort, and reference notes drawn from the maintainer's StoreConnect documentation library and demo workspace. [`INVENTORY.json`](INVENTORY.json) mirrors it for tooling.
 
 ## StoreConnect documentation
 

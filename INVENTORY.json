@@ -1,0 +1,208 @@
+[
+  {
+    "folder": "simple-lms",
+    "title": "Simple SC LMS",
+    "summary": "Turns StoreConnect Articles into a self-paced LMS: a gated course dashboard, sequential lesson unlocking, a paginated lesson player with self-scored markdown quizzes, and completion write-back to a custom object via a Liquid controller.",
+    "primitives": [
+      "s_c__Article__c lessons ordered by Sequence__c and an Article_Category__c typed course_lessons",
+      "Custom object Lesson_Progress__c with Contact__c, Course__c, Lesson_NN__c lookups to Article, and Lesson_NN_Progress__c picklists",
+      "Flows: a sync flow calling s_c__SyncRecordChangesInvocable, plus an enrollment flow that creates the progress row",
+      "Theme templates pages/article, controllers/articles/index, snippets/articles/grid and snippets/articles/card; theme assets uploaded through the admin UI",
+      "Liquid: {% query %} on a custom object (full API name, lowercase filter keys), {% update %} without | cast, current_request.params | unescape"
+    ],
+    "helps": [
+      "A complete gating and progress pattern with three access states, reusable for member/course content",
+      "Defense-in-depth sequential lesson unlocking enforced on dashboard and lesson page",
+      "A Markdown quiz convention plus a browser test harness",
+      "The sync-lag trap and its fix: Liquid reads a replica, so write paths need the sync Flow active"
+    ],
+    "docs": [
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-techniques/liquid-query.md",
+        "note": "How custom objects become queryable, and why a Custom Data Mapping alone returns zero rows without the sync Flow"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md",
+        "note": "The create/update plus delete Flow recipe the kit's required sync flow implements"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/article-object-reference.md",
+        "note": "The Article drop and fields the lesson templates read"
+      }
+    ]
+  },
+  {
+    "folder": "site-migration",
+    "title": "StoreConnect Site Migration",
+    "summary": "Replicates a store from one Salesforce org into another, or forks it within one org: catalog, content, theme, and POS, driven by the sf CLI with idempotent, dry-run-by-default Python scripts and a bundled reference store backup.",
+    "primitives": [
+      "s_c__Store__c creation and wiring, including store variables and the store logo",
+      "Tier Pricebook2 and PricebookEntry setup; hierarchical categories plus Product_Category_Hierarchy; Product2 with entries across all pricebooks",
+      "s_c__Media__c (org-wide) with product-media and content-block junctions",
+      "Pages, articles, menus; content blocks with page junctions and featured-products/categories associations",
+      "Theme templates plus custom content-block template picklist values; a default POS (anonymous checkout Contact, outlet, register); store-user roles"
+    ],
+    "helps": [
+      "Dependency order for building a complete store record by record",
+      "The reuse-versus-fork model: org-wide records reused, per-store records created fresh",
+      "Same-org clone caveats: org-wide unique page slugs, org-wide content blocks, themes shared by Name",
+      "A read, confirm, dry-run, approve, execute, verify loop for any migration scripting"
+    ],
+    "docs": [
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Help_Documentation/getting-started/installation-prereqs/how-to-create-a-storeconnect-sync-user.md",
+        "note": "The target-side sync user the runbook's setup step covers"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/content-block-object-reference.md",
+        "note": "Content blocks and the junction objects the homepage step rebuilds"
+      },
+      {
+        "source": "demos",
+        "path": "storeconnect-demos/docs/store-build-patterns.md",
+        "note": "REST-create gotchas these scripts pre-empt: commerce parity fields, standard pricebook entry before custom, media via s_c__Url__c"
+      }
+    ]
+  },
+  {
+    "folder": "ai-content-agent",
+    "title": "StoreConnect AI Content Agent",
+    "summary": "A scoped API-only Salesforce user pattern for letting an AI agent edit StoreConnect content (copy, tags, traits and variants, POS layouts) without access to pricing, orders, customers, or org configuration; Salesforce itself enforces the boundary.",
+    "primitives": [
+      "Salesforce Integration license plus the API-only profile (UI blocked, API allowed)",
+      "Packaged StoreConnect Content Manager and Theme Manager permission sets",
+      "Custom SC_Agent_CMS_Extras permission set: POS layout config CRUD, Article_Tag and Page_Tag, the traits/variants family, read and edit only on Product2 content fields",
+      "Two agent auth flows: refresh-token web login via sf org login web, or External Client App with OAuth client credentials",
+      "Idempotent provisioner script with dry-run and boundary verification queries"
+    ],
+    "helps": [
+      "A ready-made least-privilege recipe with a deliberate exclusion list (pricing, orders, carts, customers, brand Account records)",
+      "A persona template: swap packaged sets and tailor the custom set for catalog, pricing, or fulfillment agent roles",
+      "An auditable agent identity stamped separately from human users"
+    ],
+    "docs": [
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/AI/use-ai-agents-with-storeconnect.md",
+        "note": "The platform's own view of building with agents, including staged changes held for approval"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/AI/manage-agent-access.md",
+        "note": "Console-side agent access control (store roles, tokens, expiry) complementing the Salesforce-side boundary"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/AI/agent-recipes.md",
+        "note": "Multi-stage agent build sequences to pair with a scoped agent user"
+      }
+    ]
+  },
+  {
+    "folder": "event-agenda",
+    "title": "StoreConnect Agenda",
+    "summary": "A conference agenda on the storefront: a public filterable schedule page from six custom objects, per-attendee favorites that persist to Salesforce, and an internal Lightning builder app for staff, installed by one script.",
+    "primitives": [
+      "Six custom objects: AgendaEvent__c, AgendaLocation__c, AgendaSession__c, AgendaSpeaker__c, AgendaSessionSpeaker__c, AgendaFavorite__c, with validation rules and a FavoriteCount__c counter",
+      "Twelve generated record-triggered flows (create/update plus delete per object) calling the StoreConnect: Sync Record Changes invocable",
+      "Custom Data Mappings created at install time by script, because they are configuration records and not deployable metadata",
+      "Storefront write-back: controllers/accounts/profiles/update writes a favorites JSON field on Contact, then a trigger splits it into AgendaFavorite__c rows",
+      "An internal LWC agenda builder over a small Apex service, with permission sets and groups and a documented role matrix"
+    ],
+    "helps": [
+      "A full custom-object-to-storefront lifecycle including the delete path",
+      "A favorites write-back pattern through an accounts/profiles controller, reusable for any save-it-back-from-the-storefront feature",
+      "A permissions matrix and a troubleshooting doc covering sync lag and page-record override gotchas"
+    ],
+    "docs": [
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/custom-data-mapping-object-reference.md",
+        "note": "The mapping object, including the Access Level setting behind read and write"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md",
+        "note": "The create/update plus delete flow split the generated flows implement"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-controllers/accounts-profiles-controller-reference.md",
+        "note": "The controller family the favorites write-back extends"
+      }
+    ]
+  },
+  {
+    "folder": "website-import",
+    "title": "StoreConnect Website Import",
+    "summary": "Stands up a StoreConnect store from an existing external website: a sitemap-first crawl into staged JSON, a 14-step dependency-ordered build playbook, and a scripted importer that folds a site into an existing store under a path prefix with rollback.",
+    "primitives": [
+      "REST-only build: sf data query for reads and sf api request rest for writes, query-before-create and idempotent",
+      "Products carrying their commerce parity fields on create; standard pricebook entry before a custom PricebookEntry",
+      "s_c__Media__c identifier and URL rules with product and category media junctions",
+      "Trait system (Trait, Trait_Type, Trait_Value, Trait_Category) powering the left-side filters",
+      "s_c__Page__c path versus slug, content blocks on pages, store-record styling fields, and the visibility model with no store-wide publish",
+      "Prefix-namespace import with dry run, go-live flag, and rollback, plus CDP browser verify helpers"
+    ],
+    "helps": [
+      "The dependency order and idempotent create pattern for any from-scratch store build",
+      "Field-level considerations that otherwise take the longest to discover",
+      "A rollback-bounded way to add a subpath storefront to an existing store",
+      "A worked case study and the DBML schema as the field source of truth"
+    ],
+    "docs": [
+      {
+        "source": "demos",
+        "path": "storeconnect-demos/docs/store-build-patterns.md",
+        "note": "Field gotchas captured on a working store build: parity fields, pricebook ordering plus the inactive-pricebook trap, media URL rules, style block CSS channels"
+      },
+      {
+        "source": "demos",
+        "path": "storeconnect-demos/orgs/sc-gtm-pfcrm/stores/gumshoe/docs/runbook.md",
+        "note": "A worked, scripted from-scratch store build, dry-run by default, gated writes, idempotent by natural key"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Help_Documentation/products/product-traits.md",
+        "note": "Trait categories, types, and values behind the left-side filter step"
+      }
+    ]
+  },
+  {
+    "folder": "enhanced-text-editor",
+    "title": "SC Labs Enhanced Text Editor",
+    "summary": "A rich-text and markdown field editor LWC for Salesforce record pages, vendored from StoreConnect Labs (GetStoreConnect) rather than an original project here: began as richTextReloaded by Harrison (@harrymato), extended by the StoreConnect team, and genericized in this repo as scFieldEditor.",
+    "primitives": [
+      "LWC on Lightning record pages driven by App Builder properties (field API name, view modes, supported modes, max lines, divider)",
+      "Editing StoreConnect markdown fields (s_c__Body_Markdown__c, s_c__Description_Markdown__c) and standard rich text fields",
+      "Field-level security awareness, localStorage auto-backup with recovery comparison, and a restricted toolbar of formats Salesforce stores reliably",
+      "Media Library shortcut to the s_c__Media__c home and a markdown help link"
+    ],
+    "helps": [
+      "Comfortable admin-side editing of the long markdown bodies StoreConnect content uses, without round-trips through plain textarea screens",
+      "An honest reuse example: vendoring external community or Labs work with lineage and credits preserved"
+    ],
+    "docs": [
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Help_Documentation/site-content/using-content-blocks/how-to-use-markdown.md",
+        "note": "The markdown dialect those content fields contain"
+      },
+      {
+        "source": "kb",
+        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-filters/markdown-filter-reference.md",
+        "note": "The server-side GFM-with-allowlist pipeline markdown fields render through on the storefront"
+      },
+      {
+        "source": "demos",
+        "path": "storeconnect-demos/orgs/sc-gtm-pfcrm/stores/gumshoe/base-theme-snapshot/SOURCE.md",
+        "note": "The provenance-note pattern (upstream source, capture date, read-only reference) this folder follows for vendored material"
+      }
+    ]
+  }
+]
