@@ -1,0 +1,69 @@
+/* ── Toast notifications (self-contained; same classes as webchat_toast.liquid) ──
+   Fallback values stand in for the source widget's --sc-webchat-* custom
+   properties; define those properties on :root to re-theme without edits. */
+
+:root {
+  --sc-webchat-spacing-sm: 8px;
+  --sc-webchat-spacing-md: 16px;
+  --sc-webchat-spacing-lg: 24px;
+  --sc-webchat-z-modal: 1000;
+  --sc-webchat-border-radius-md: 10px;
+  --sc-webchat-shadow-lg: 0 10px 24px rgba(15, 23, 42, .18);
+  --sc-webchat-color-bg: #ffffff;
+  --sc-webchat-color-text: #1f2937;
+  --sc-webchat-font-size-sm: 14px;
+  --sc-webchat-color-info: #2563eb;
+  --sc-webchat-color-success: #16a34a;
+  --sc-webchat-color-warning: #d97706;
+  --sc-webchat-color-error: #dc2626;
+}
+
+.sc-toast-container, .SC-WebChat_toast-container {
+  position: fixed;
+  top: var(--sc-webchat-spacing-lg);
+  right: var(--sc-webchat-spacing-lg);
+  z-index: calc(var(--sc-webchat-z-modal) + 1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-webchat-spacing-sm);
+  pointer-events: none;
+}
+
+.sc-toast, .SC-WebChat_toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-webchat-spacing-sm);
+  padding: var(--sc-webchat-spacing-md);
+  background: var(--sc-webchat-color-bg);
+  border-radius: var(--sc-webchat-border-radius-md);
+  box-shadow: var(--sc-webchat-shadow-lg);
+  min-width: 280px;
+  max-width: 400px;
+  pointer-events: auto;
+  animation: sc-toast-slide-in .3s ease-out;
+}
+
+@keyframes sc-toast-slide-in {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.sc-toast--info    , .SC-WebChat_toast--info    { border-left: 3px solid var(--sc-webchat-color-info); }
+.sc-toast--success , .SC-WebChat_toast--success { border-left: 3px solid var(--sc-webchat-color-success); }
+.sc-toast--warning , .SC-WebChat_toast--warning { border-left: 3px solid var(--sc-webchat-color-warning); }
+.sc-toast--error   , .SC-WebChat_toast--error   { border-left: 3px solid var(--sc-webchat-color-error); }
+
+.sc-toast-icon, .SC-WebChat_toast-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.sc-toast-message, .SC-WebChat_toast-message {
+  flex: 1;
+  font-size: var(--sc-webchat-font-size-sm);
+  color: var(--sc-webchat-color-text);
+}

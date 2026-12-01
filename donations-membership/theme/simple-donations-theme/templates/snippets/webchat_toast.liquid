@@ -1,0 +1,19 @@
+{%- comment %}
+  webChat/toast.liquid - Toast notification
+
+  Props:
+  - message: Toast message text
+  - type: 'info' | 'success' | 'warning' | 'error' (default: 'info')
+  - icon: Optional icon HTML/SVG
+{% endcomment -%}
+
+{%- default message: "" -%}
+{%- default type: "info" -%}
+{%- default icon: "" -%}
+
+<div class="SC-WebChat_toast sc-toast SC-WebChat_toast--{{ type }} sc-toast--{{ type }}" role="alert" aria-live="assertive">
+  {%- if icon != "" -%}
+    <span class="SC-WebChat_toast-icon sc-toast-icon">{{ icon }}</span>
+  {%- endif -%}
+  <span class="SC-WebChat_toast-message sc-toast-message">{{ message }}</span>
+</div>

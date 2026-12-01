@@ -1,0 +1,62 @@
+{%- cache "header", items: [current_store, current_customer, current_cart]  -%}
+  {%- if current_store.header != blank %}
+    {{ current_store.header.render }}
+  {%- else %}
+    {% render "scripts/menu.js" %}
+    
+    {%- capture store_logo %}
+    <a href="{{ current_store.home_path }}" class="SC-Logo">
+      {%- if current_store.logo != blank %}
+        <img src="{{ current_store.logo.url }}" class="SC-Logo_image">
+      {%- else %}
+        <svg class="SC-Placeholder" width="180px" viewBox="0 0 180 40">
+          <rect width="100%" height="100%" rx="20"></rect>
+        </svg>
+      {%- endif %}
+    </a>
+    {%- endcapture %}
+    
+    <header class="sc-header" id="sc-header">
+      {%- render "header/geolocation" %}
+      <div class="sc-header_top">
+        <div class="sc-header_top_inner sc-ps sc-flex sc-align-items-center sc-justify-space-between">
+          <ul class="sc-menu tier1 end sc-align-items-center sc-font-tiny{% if current_cart.item_count > 0 %} sc-pr-offset{% endif %}" id="SC-HeaderMenuSecondary">
+            <li class="sc-menu_item tier1 sc-font-500">
+              <a href="{{ theme_variables['top.header.cta.target'] }}" class="sc-menu_link">{{ "top.header.cta_label" | t }}</a>
+            </li>
+            {%- render "header/dropdown/account" %}
+            {%- render "header/dropdown/cart" %}
+          </ul>
+        </div>
+      </div>
+      <div class="sc-header_inner">
+
+        {%- assign menu_identifier = current_store.header_menu | try: "identifier" | default: "header" %}
+        <div class="sc-header_inner_left">
+          <button data-menu-init="{{ menu_identifier }}" class="SC-Icon SC-Icon-button SC-Icon-large sc-hide-medium-and-up" type="button">
+            {%- render "shared/icons/hamburger" %}
+          </button>
+          <div class="sc-hide-up-to-medium">
+            {{ store_logo }}
+          </div>
+        </div>
+
+        <div class="sc-header_inner_center">
+          <div class="sc-hide-medium-and-up">
+            {{ store_logo }}
+          </div>
+        </div>
+
+        <div class="sc-header_inner_right">
+          {%- if current_store.header_menu != blank %}
+            {{ current_store.header_menu.render }}
+          {%- else %}
+            <ul class="SC-Menu dropdown tier1" id="SC-HeaderMenuPrimary" data-menu="header">
+              {%- render "header/menu" %}
+            </ul>
+          {%- endif %}
+        </div>
+      </div>
+    </header>
+  {%- endif %}
+{%- endcache %}
