@@ -349,6 +349,235 @@ plan) that live with the upstream project and are not present in this folder.
   provenance-note pattern (upstream source, capture date, read-only
   reference) this folder follows for vendored material.
 
+## scheduled-pricing
+
+Timed price changes for [StoreConnect](https://storeconnect.com) stores — a
+Salesforce-native kit that charges a different price for chosen **visit
+dates** (holidays, event nights, peak days). StoreConnect natively reduces
+prices on a schedule (Discounts, Promotion v2) but cannot raise one; this kit
+adds the missing direction with no scheduler and no price-book edits.
+
+**What it demonstrates**
+
+- Objects: `SP_Product_Price_Schedule__c` — one row per product × visit date,
+  three price modes (Fixed Price, Additional Amount, Percentage Increase),
+  named price books (unnamed member/tier books are never touched), a
+  shopper-facing reason, and field-history tracking.
+- Flows: StoreConnect sync create/update/delete via
+  `SyncRecordChangesInvocable` (the CDM alone returns zero rows), a
+  before-save unique-key flow (one row per product + date), and count flows
+  keeping a `Product2` special-price-day counter current.
+- The display/charge split: the product-page script is display only; the
+  `controllers/carts/add` template recomputes the price from the schedule
+  record server-side (`cart.update` with `price:` + `override_price: true`),
+  so nothing the browser posts can change what is charged.
+- Proven gotchas: the override price must be a **string**; the `{% query %}`
+  object name must be **all lowercase** inside a controller; a half-pushed
+  controller template redirects add-to-cart; propagation windows measured
+  (~1 min templates, ~2 min rows).
+
+**Org prerequisites**
+
+- StoreConnect org + `sf` CLI, Python 3; a store with a theme, a price book,
+  and a bookable product. Admins assigned `SP_Price_Schedule_Admin`.
+
+**Effort.** Low–medium: gated metadata deploy + installer (~30 min of
+runbook), then authoring schedule rows.
+
+**What you gain**
+
+- Timed price **increases** by visit date.
+- A server-enforced pricing boundary: display and charge read the same
+  records, so they cannot disagree.
+- [`docs/design-notes.md`](scheduled-pricing/docs/design-notes.md) documents
+  the bigger alternative (a scheduled Apex applier writing price book entries
+  for purchase-moment and tier pricing) for teams who need that scope.
+
+**Go deeper**
+
+- Demos `storeconnect-demos/orgs/sc-gtm-pfcrm/stores/gumshoe/build/scheduled-pricing-src/scheduled-pricing-plan.md`:
+  the full design lineage — native-vs-custom matrix, the Apex-applier
+  alternative, visit-date vs purchase-date semantics, spike results.
+- Official docs: Discounts and Promotions (the native reduction paths).
+
+## pos-scan-views
+
+Working **POS custom views, tiles, and storefront relay pages**: loyalty
+lookup by barcode/QR scan, booking check-in with a relay-page lookup and
+Flow-mediated write-back, per-outlet tile hiding, and register-side examples
+(bill payment, person search, meal builder, product configurator).
+
+**What it demonstrates**
+
+- POS records: `s_c__Pos_View__c` HTML documents (Identifiers), opened by
+  `s_c__Pos_Action_Item__c` tiles (`modal:open:view`, `view_identifier=…`)
+  in an `s_c__Pos_Action_Group__c` grid; a tile *face* is a view with no
+  Identifier matched by Name.
+- The relay-page pattern: the register cannot query arbitrary objects
+  (custom objects get no POS object store even with a mapping), so an
+  unlisted storefront page does the `{% query %}` server-side and returns
+  tightly shaped, minimal-PII HTML the view polls.
+- Write-back through Contact custom fields (`record:save`) plus
+  record-triggered Flows, because devices cannot write keyed objects.
+- Scan input three ways: keyboard-wedge scanners (types + Enter), native
+  `BarcodeDetector` (1D + 2D) with a jsQR camera fallback, and digit-suffix
+  phone matching against the device's synced contact cache
+  (`cart:add_contact` by the cache's `s_c__sc_id__c`).
+- Per-outlet tiles: the face renders only when
+  `current_outlet.register_code` matches; every other outlet renders a
+  `data-pos-hide` marker.
+
+**Org prerequisites**
+
+- StoreConnect org with POS outlets/registers, `sf` CLI auth, Python 3, and
+  (for scanning) a Chrome-based register or the jsQR CDN fallback.
+
+**Effort.** Medium: the installer does the record side; adapting the read/
+write contract (membership fields, product-code prefix, flows) is the real
+work, roughly a day incl. device testing.
+
+**What you gain**
+
+- Scan-to-serve POS working views: loyalty, check-in, bill pay,
+  configurators.
+- The relay-page contract in docs (param shaping, PII minimization, polling).
+- The projection pattern (Contact read-model) for custom objects the device
+  cannot hold, plus the documented platform gap behind it.
+
+**Go deeper**
+
+- `pos-scan-views/docs/relay-page-pattern.md` (the kit's own doc).
+- Demos `sc-theme-tools/orgs/sc-umn-arboretum/stores/umla/pos/` (the working
+  check-in system the kit came from).
+
+## cart-gift-upsell
+
+A cart/checkout **"While you are here" panel**: gift round-up offers computed
+from what is already in the cart, preset and own-amount donations, a
+membership prompt, and a class upsell — each as its own add-to-cart form, so
+nothing nests.
+
+**What it demonstrates**
+
+- The round-up invariant: the target is computed from **non-gift lines only**
+  (any product named "*Gift*" counts as gift), so adding a gift never moves
+  the target; gift-only carts hide the panel.
+- Offer laddering: next $25/$50/$100 step above the visit total, a gift kept
+  only if ≥ $1 and ≤ 3× the visit total, duplicate targets suppressed.
+- Variable pricing as the donation carrier: per-offer forms post a hidden
+  `price`; "own amount" is a number input.
+- State awareness: the membership prompt only when the cart has no membership
+  and `current_membership` is blank; class upsell only on cart when an
+  admission is present; checkout renders the panel as a floating card
+  outside the checkout form.
+
+**Org prerequisites**
+
+- Variable-priced donation products, a membership product, and (for the
+  upsell) add-on products; `sf` CLI + Python 3 for the installer.
+
+**Effort.** Low: two snippets, one CONFIG block, two render lines.
+
+**What you gain**
+
+- Round-up math whose edge cases are already handled.
+- A form-per-offer structure that avoids the nested-forms mistake that
+  breaks these panels on checkout.
+
+**Go deeper**
+
+- Demos `sc-theme-tools/orgs/sc-umn-arboretum/stores/umla/theme/snippets-umla-while_here.liquid`
+  — the working source the kit genericizes (CONFIG block replaces its
+  hardcoded product IDs).
+
+## donations-membership
+
+A donation-first **theme snapshot** plus the **native-feature playbook** for
+a fundraising store: variable-price donations, donation cards and progress
+bars, membership tiering on subscription products, membership-scoped member
+pricing, natively gated member content, recurring gifts, agent-generated
+peer-to-peer campaign pages, and an accessible toast.
+
+**What it demonstrates**
+
+- `blocks/donation_card` + `donation_progress_bar` and a `snippets/donation/`
+  family (`donation_box`, `add_to_cart` with a "Donate now" primary,
+  `variable_pricing_picker`, `variant_selector` for Monthly/Yearly/Once-off).
+- Membership tier = subscription Product2 linked to a **Membership record**
+  (no custom object); a Discount scoped to the Membership applies member
+  pricing automatically; pages/articles linked to a Membership are invisible
+  without an active subscription (native member-only content).
+- Recurring gifts are just subscription products; peer-to-peer campaigns each
+  back a supporter page with their own donation product — and in the source
+  demo these pages were generated by an org agent with dedicated actions
+  (create page, list options, build cart URL).
+- An accessible toast snippet + self-contained CSS (role=alert, aria-live,
+  four types, slide-in).
+
+**Org prerequisites**
+
+- A StoreConnect org and theme upload rights; donation products with variable
+  pricing; membership subscription products; one Discount per Membership.
+
+**Effort.** Low–medium: adapt the theme (branding/variables) and follow the
+playbook, an afternoon of configuration.
+
+**What you gain**
+
+- A donation theme proven on a live fundraising demo.
+- Member economics with zero custom objects.
+- The AI-agent-ships-storefront-content story to pair with `ai-content-agent`.
+
+**Go deeper**
+
+- `donations-membership/docs/nonprofit-store-playbook.md` (the kit's own
+  playbook).
+
+## live-auction
+
+A real bidding flow built from native primitives with **no new schema**: a
+bid is the auction product added to the bidder's cart at a variable price;
+live status and authenticated outbid alerts ride a JSON polling page.
+
+**What it demonstrates**
+
+- Bids as carts: `PricebookEntry` variable pricing (min = starting bid) and
+  `s_c__Cart_Item__c.s_c__Variable_Price_Amount__c` as the bid; current bid =
+  MAX across open cart items; bid history free from one-cart-per-session; the
+  carts/add controller marks carts `Type__c = 'Auction'` and flashes the
+  notice.
+- Live data without push: an unlisted `/auction-bid-status` page returns
+  per-product JSON inside a script tag (Liquid pages cannot bypass the site
+  layout, so the client extracts it from the fetched HTML);
+  `components/auction-status` embeds as a `{% component %}` with
+  `{% context %}`-persisted product id and a reload event.
+- Authenticated alerts via the account route (proven to escape the anonymous
+  page cache), with a two-step `current_customer` → Contact sfid lookup;
+  guests deliberately excluded.
+- Verified platform facts: `{% query %}` `order by` silently does not sort —
+  compute maxima with a manual loop; pages share a URL-keyed cache family
+  (the listing carries `Cache-Control: no-store` while flashing).
+- The close-out (winner → Order server-side → native Payment Link, with a
+  runner-up fallback) is designed step-by-step but is the piece you build.
+
+**Org prerequisites**
+
+- StoreConnect org + `sf` CLI + Python 3; an auction category; products with
+  variable pricing enabled (min = starting bid) and `Discontinue_On__c` set.
+
+**Effort.** Medium: installer + CONFIG gets bidding and live status running
+in an hour or two on an existing theme; auction closing is your build.
+
+**What you gain**
+
+- A bid model with zero schema changes (no sync, no orphaned objects).
+- The polling pattern for live storefront data, and the cache-escape route
+  for customer-specific JSON.
+
+**Go deeper**
+
+- `live-auction/docs/design.md` (model, verified facts, close-out plan).
+
 ## Summary
 
 | Folder | What it demonstrates | Who it helps |
@@ -359,6 +588,11 @@ plan) that live with the upstream project and are not present in this folder.
 | [`event-agenda/`](event-agenda/) | A storefront feature built end to end from custom objects, sync Flows, Custom Data Mappings, and theme templates, plus an internal LWC app | Builders adding their own data-driven features to a storefront |
 | [`website-import/`](website-import/) | A from-scratch store build from existing website content, REST only, with a rollback-bounded import path | Anyone migrating a live site into StoreConnect |
 | [`enhanced-text-editor/`](enhanced-text-editor/) | A vendored StoreConnect Labs LWC for editing rich text and markdown fields on record pages | Editors and admins who author StoreConnect content inside Salesforce |
+| [`scheduled-pricing/`](scheduled-pricing/) | Timed price changes by visit date with a server-side pricing boundary | Event, attraction, and seasonal sellers who need price increases on chosen dates |
+| [`pos-scan-views/`](pos-scan-views/) | POS scan/look-up/check-in views, tiles, and relay pages for register-side service | Retail and ticketed-venue builders customizing StoreConnect POS |
+| [`cart-gift-upsell/`](cart-gift-upsell/) | A cart/checkout round-up and upsell panel with failsafe configuration | Non-profits and attractions adding gifts, memberships, and add-ons at cart time |
+| [`donations-membership/`](donations-membership/) | A donation-first theme plus native membership/recurring-gift/campaign recipes | Fundraising stores on StoreConnect |
+| [`live-auction/`](live-auction/) | Bids as variable-priced cart items with live polling and outbid alerts, zero new schema | Non-profits and sellers running benefit auctions |
 
 ## Attribution
 

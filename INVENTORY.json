@@ -204,5 +204,144 @@
         "note": "The provenance-note pattern (upstream source, capture date, read-only reference) this folder follows for vendored material"
       }
     ]
+  },
+  {
+    "folder": "scheduled-pricing",
+    "title": "StoreConnect Scheduled Pricing",
+    "summary": "Timed price changes for chosen visit dates (the price-increase direction StoreConnect's native discounts and promotions cannot do): a schedule object, sync and guard flows, a Liquid product-page display, and a server-side carts/add controller that enforces the scheduled price with override_price.",
+    "primitives": [
+      "Custom object SP_Product_Price_Schedule__c: one row per product x visit date, three price modes (Fixed Price, Additional Amount, Percentage Increase), named price books (unnamed member/tier books never touched), a reason shown to shoppers, and field-history tracking",
+      "Five record-triggered Flows: StoreConnect sync create/update/delete via s_c__SyncRecordChangesInvocable, a before-save unique-key flow (one row per product + date), and count flows keeping a Product2 special-price-day counter current",
+      "Custom Data Mappings (read) so Liquid can query sp_product_price_schedule__c (lowercase object name required inside controllers)",
+      "Display split: the product-page script is display only; controllers/carts/add recomputes the price from the schedule record server-side with cart.update, price: override, price as a string",
+      "Idempotent installers: gated metadata deploy plus a store installer for templates, mappings, and seed rows"
+    ],
+    "helps": [
+      "Timed price increases by visit date without a scheduler or pricebook edits",
+      "A server-enforced pricing boundary where display and charge read the same records",
+      "Hard-won platform facts: the string-typed override price, lowercase query names, CDM-vs-sync-Flow dependency, measured propagation windows",
+      "A documented design alternative (scheduled Apex applier for purchase-moment and tier pricing) for teams needing that scope"
+    ],
+    "docs": [
+      {
+        "source": "demos",
+        "path": "storeconnect-demos/orgs/sc-gtm-pfcrm/stores/gumshoe/build/scheduled-pricing-src/scheduled-pricing-plan.md",
+        "note": "The full design lineage: native-vs-custom pricing matrix, the Apex-applier alternative, visit-date versus purchase-date semantics, proven spike results"
+      },
+      {
+        "source": "web",
+        "path": "https://support.storeconnect.com/article/discounts",
+        "note": "The native price-reduction paths this kit deliberately leaves in place"
+      },
+      {
+        "source": "web",
+        "path": "https://support.storeconnect.com/article/promotions",
+        "note": "Promotion v2 windows (dates, days of week, usage limits) for scheduled reductions"
+      }
+    ]
+  },
+  {
+    "folder": "pos-scan-views",
+    "title": "StoreConnect POS Scan & Custom Views",
+    "summary": "A kit of working POS custom views, tiles, and storefront relay pages: loyalty lookup by barcode/QR scan or typed phone, booking check-in with minimal-PII relay lookup and Flow-mediated write-back, generated promo grids, per-outlet tile hiding, and register-side bill-pay, person-search, meal-builder, and product-configurator examples.",
+    "primitives": [
+      "s_c__Pos_View__c HTML documents (Identifiers) with s_c__Pos_Action_Group__c and s_c__Pos_Action_Item__c tiles opening them via modal:open:view",
+      "Relay-page pattern: the register fetches an unlisted storefront page which does the {% query %} server-side and returns tightly scoped, minimal-PII HTML (custom objects get no POS object store)",
+      "Write-back through Contact custom fields via record:save plus record-triggered Flows, because devices cannot write keyed objects",
+      "Scan input: hardware keyboard-wedge, native BarcodeDetector (1D and 2D) with jsQR camera fallback, digit-suffix phone matching against the device contact cache (IndexedDB, cart:add_contact by s_c__sc_id__c)",
+      "Per-outlet tile hiding with a data-pos-hide marker; projection read-models on Contact for data that cannot reach the device"
+    ],
+    "helps": [
+      "A working scan-to-serve POS layer: loyalty, check-in, bill payment, configurators",
+      "The relay-page contract (param shapes, PII minimization, polling) spelled out in docs",
+      "The projection pattern for custom objects that the device cannot hold",
+      "An idempotent installer that binds tiles to one outlet by register code"
+    ],
+    "docs": [
+      {
+        "source": "local-kit",
+        "path": "pos-scan-views/docs/relay-page-pattern.md",
+        "note": "The relay-page pattern: mechanics, contracts, and the custom-object sync gap it works around"
+      },
+      {
+        "source": "demos",
+        "path": "sc-theme-tools/orgs/sc-umn-arboretum/stores/umla/pos",
+        "note": "The working check-in system this kit's booking check-in view and relays came from"
+      }
+    ]
+  },
+  {
+    "folder": "cart-gift-upsell",
+    "title": "StoreConnect Cart Gift Round-Up & Upsell",
+    "summary": "A cart/checkout \"While you are here\" panel: gift round-up offers computed from the cart's non-gift lines, preset and own-amount donation forms, a membership prompt, and a class upsell, each as its own add-to-cart form so nothing nests.",
+    "primitives": [
+      "Round-up invariant: the target is computed from non-gift lines only, so adding a gift never moves the target; gift-only carts hide the panel",
+      "Offer laddering onto $25/$50/$100 steps with caps (gift >= 1 and <= 3x the visit total) and duplicate-target suppression",
+      "Variable pricing carries the posted amount: per-offer add-to-cart forms with hidden price fields",
+      "State awareness: membership prompt gated on cart contents and current_membership; class upsell only on cart when an admission is present",
+      "Form placement rule: rendered outside every other form; the checkout variant is its own floating card"
+    ],
+    "helps": [
+      "Round-up math whose edge cases are already handled",
+      "A form-per-offer structure that avoids the nested-forms mistake",
+      "A failsafe config (placeholder product IDs render nothing until replaced)"
+    ],
+    "docs": [
+      {
+        "source": "demos",
+        "path": "sc-theme-tools/orgs/sc-umn-arboretum/stores/umla/theme/snippets-umla-while_here.liquid",
+        "note": "The working source snippet this kit genericizes (CONFIG block replaces its hardcoded product IDs)"
+      }
+    ]
+  },
+  {
+    "folder": "donations-membership",
+    "title": "StoreConnect Donations & Membership Kit",
+    "summary": "A donation-first theme snapshot plus the native-feature playbook for a fundraising store: variable-price donations with preset and own-amount pickers, donation cards and progress bars, membership tiering on subscription products with Membership-scoped discounts, natively gated member content, recurring gifts, agent-generated peer-to-peer campaign pages, and an accessible toast component.",
+    "primitives": [
+      "blocks/donation_card and donation_progress_bar plus a snippets/donation family (donation_box, add_to_cart, variable_pricing_picker, variant_selector)",
+      "Membership tier = subscription Product2 linked to a Membership record (no custom object); members self-manage at /account/subscriptions",
+      "A Discount record scoped to a Membership applies store-wide (or category/product) pricing automatically for active tier subscribers",
+      "Pages and articles linked to a Membership render only for active subscribers (native member-only content)",
+      "Recurring gifts as subscription products (Monthly/Yearly/Once-off variants of one fund); peer-to-peer campaign pages each backed by the supporter's own donation product",
+      "Accessible toast (role=alert, aria-live, four types) as a snippet plus a self-contained CSS file"
+    ],
+    "helps": [
+      "A donation theme starting point proven on a live fundraising demo",
+      "Member economics with zero custom objects",
+      "The story and mechanics of AI agents shipping real storefront content (campaign pages and cart URLs)"
+    ],
+    "docs": [
+      {
+        "source": "local-kit",
+        "path": "donations-membership/docs/nonprofit-store-playbook.md",
+        "note": "The native-feature recipes distilled from the demo store's walkthrough"
+      }
+    ]
+  },
+  {
+    "folder": "live-auction",
+    "title": "StoreConnect Live Auction",
+    "summary": "A real bidding flow from native primitives, no new schema: a bid is the auction product added to the cart at a variable price; live current-bid display, per-product status components, and authenticated outbid alerts ride JSON polling, with the auction-close-to-Order conversion designed and documented.",
+    "primitives": [
+      "Bids as carts: PricebookEntry variable pricing (min amount = starting bid) plus s_c__Cart_Item__c.s_c__Variable_Price_Amount__c; current bid = MAX across open cart items; bid history from one-cart-per-session",
+      "carts/add controller marking carts Type__c='Auction' and flashing the placed-bid notice",
+      "Polling page (/auction-bid-status) returning per-product JSON wrapped in a script tag because Liquid pages cannot bypass the site layout",
+      "components/auction-status: a {% component %} with {% context %}-persisted product id and a reload event, showing current bid, next minimum, countdown from Discontinue_On__c, and the bidder's standing",
+      "Account-route snippet (cache-escaping, login-required) for my-bid/outbid JSON; guests deliberately excluded from alerts",
+      "Close-out design: winner cart -> Order server-side -> native Payment Link, with runner-up fallback"
+    ],
+    "helps": [
+      "A bid model with zero schema changes (no sync, no orphaned data model)",
+      "The polling pattern for live storefront data without push, including the JSON-in-HTML trick",
+      "Verified platform facts: {% query %} order-by silently not sorting, URL-keyed page-cache families, Cache-Control no-store for flash notices"
+    ],
+    "docs": [
+      {
+        "source": "local-kit",
+        "path": "live-auction/docs/design.md",
+        "note": "The model, verified facts, close-out steps, and setup checklist"
+      }
+    ]
   }
 ]

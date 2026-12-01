@@ -24,8 +24,15 @@ org, including by an AI assistant working directly in your store.
 | [`event-agenda/`](event-agenda/) | A conference/event agenda: a public filterable schedule page, per-attendee favourites that persist to Salesforce, and an internal Lightning builder app - all from custom objects, Flows, and theme templates. |
 | [`website-import/`](website-import/) | Stand up a new StoreConnect store from an existing external website: extract its catalog, media, taxonomy, homepage content, and styling into Salesforce, driven entirely by the `sf` CLI. |
 | [`enhanced-text-editor/`](enhanced-text-editor/) | A rich-text and markdown field editor LWC for Salesforce record pages, vendored from StoreConnect Labs (GetStoreConnect), so editors can work on StoreConnect markdown fields from the Salesforce side. |
+| [`scheduled-pricing/`](scheduled-pricing/) | Timed price changes for chosen visit dates — the price-increase direction native discounts and promotions can't do — with a server-side pricing boundary. |
+| [`pos-scan-views/`](pos-scan-views/) | POS custom views, tiles, and relay pages: loyalty lookup by barcode/QR scan, booking check-in with Flow write-back, bill-pay and configurator examples. |
+| [`cart-gift-upsell/`](cart-gift-upsell/) | A cart/checkout "While you are here" panel: gift round-up offers, preset and own-amount donations, a membership prompt, and a class upsell, as non-nesting add-to-cart forms. |
+| [`donations-membership/`](donations-membership/) | A donation-first theme snapshot plus native recipes: variable-price donations, membership tiering with member pricing and gated content, recurring gifts, and peer-to-peer campaign pages. |
+| [`live-auction/`](live-auction/) | A live bidding flow with zero new schema: bids as variable-priced cart items, polling-based current-bid status, and authenticated outbid alerts. |
 
 **What is in the wider kit:** every project above is mapped in detail in [`INVENTORY.md`](INVENTORY.md): primitives, org prerequisites, effort, and reference notes drawn from the maintainer's StoreConnect documentation library and demo workspace. [`INVENTORY.json`](INVENTORY.json) mirrors it for tooling.
+
+> **Where these came from:** several projects here were proven end-to-end on real demonstration stores before being published. Everything has been de-identified for this collection — no customer or demo-organization names, logos, or Salesforce record IDs — and each project's README states what was proven and what is still design documentation rather than working code.
 
 ## StoreConnect documentation
 
