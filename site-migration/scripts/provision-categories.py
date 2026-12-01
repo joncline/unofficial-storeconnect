@@ -33,9 +33,9 @@ Usage:
     python3 scripts/provision-categories.py \
         <src_org> <src_store_id> <dst_org> <dst_store_id> [--dry-run]
 
-Example (STO reference store -> a target):
+Example (reference store -> a target):
     python3 scripts/provision-categories.py \
-        <source-org> a2qa500000FWJF0AAP <dst_org> <dst_store_id> --dry-run
+        <source-org> <src_store_id> <dst_org> <dst_store_id> --dry-run
 """
 
 import json
