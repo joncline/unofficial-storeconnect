@@ -1,0 +1,403 @@
+{%- comment -%}
+  Member Lookup (identifier: member-lookup)
+
+  Proven across retail demo builds. Finds a
+  customer and attaches them to the cart, entirely client-side against the
+  POS's own synced contact cache -- no server round-trip, works offline. The
+  `storeconnect` IndexedDB database's `contact` object store is keyed by
+  `s_c__sc_id__c` (exactly the value `cart:add_contact` wants as
+  `contact_sc_id`); this does a full-store scan rather than an indexed cursor
+  lookup, checking both `phone` and `mobilephone`.
+
+  Phone formats in real data are inconsistent -- plain digits, with country
+  code, punctuated. Matching strips everything but digits from both the typed
+  number and each stored number, then checks if one is a suffix of the other,
+  so a country-code prefix difference doesn't cause a false miss. A 7-digit
+  minimum on the typed number guards against short suffixes matching too many
+  contacts.
+
+  What changed for this build:
+    - Scanning reads 1D barcodes as well as 2D codes. This look-up began jsQR-only:
+      decodes QR only. This uses the browser's native BarcodeDetector across
+      `ean_13`, `ean_8`, `code_128`, `code_39`, `upc_a`, `upc_e`, `itf`,
+      `codabar`, `qr_code`, `data_matrix`, `pdf417` and `aztec`, so a loyalty
+      card printed as a 1D barcode works as well as a QR. jsQR stays loaded
+      as a QR-only fallback for browsers without BarcodeDetector.
+    - The source build's Contact custom fields (membership level, lifetime spend,
+      customer since, home outlet) are gone. They were the source build's own data, and a
+      custom field on a standard object does not reach the POS cache in any
+      case, so they would have rendered as dashes on every register.
+      The panel shows what the cache actually carries.
+
+  A physical barcode scanner that emulates a keyboard still works without the
+  camera at all: it types into the phone field on the Phone tab and sends its
+  own Enter terminator.
+{%- endcomment -%}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<div id="member-lookup" class="member-lookup">
+  <div class="member-lookup__head">
+    <h2 class="member-lookup__title">Loyalty Lookup</h2>
+    <p class="member-lookup__subtitle">Enter the customer's phone number, or scan their card</p>
+  </div>
+
+  <div class="member-lookup__body">
+    <div class="member-lookup__entry">
+      <div class="member-lookup__tabs" data-tabs>
+        <button type="button" class="member-lookup__tab is-active" data-tab="phone">Phone Number</button>
+        <button type="button" class="member-lookup__tab" data-tab="qr">Scan</button>
+      </div>
+
+      <div class="member-lookup__panel" data-panel="phone">
+        <input class="member-lookup__input" type="text" inputmode="numeric" placeholder="Phone number" data-phone-input autocomplete="off">
+        <div class="member-lookup__keypad" data-keypad>
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" class="member-lookup__key--wide" data-clear>Clear</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-backspace>&larr;</button>
+        </div>
+        <button type="button" class="member-lookup__find" data-find disabled>Find customer</button>
+      </div>
+
+      <div class="member-lookup__panel" data-panel="qr" hidden>
+        <div class="member-lookup__qr-frame">
+          <video class="member-lookup__qr-video" data-qr-video playsinline muted></video>
+        </div>
+        <canvas data-qr-canvas hidden></canvas>
+        <p class="member-lookup__hint" data-qr-status>Point the camera at the customer's barcode or QR code.</p>
+      </div>
+    </div>
+
+    <div class="member-lookup__results" data-results>
+      <p class="member-lookup__hint" data-hint>Type a phone number, then select Find customer.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  section:has(.member-lookup) { width: min(760px, 90vw);
+    left: calc(50% - min(380px, 45vw)); right: auto; }
+
+  .member-lookup { height: 88vh; box-sizing: border-box; display: flex; flex-direction: column;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #16241f; background: #f5f8f7; }
+
+  .member-lookup__head { padding: 16px 22px; border-bottom: 1px solid #d8e3df; background: #fff; }
+  .member-lookup__title { margin: 0; font-size: 22px; font-weight: 700; }
+  .member-lookup__subtitle { margin: 2px 0 0; font-size: 13px; color: #5d6b66; }
+
+  .member-lookup__body { flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: 260px 1fr; gap: 20px; padding: 20px 22px; }
+
+  .member-lookup__entry { display: flex; flex-direction: column; gap: 10px; }
+
+  .member-lookup__tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .member-lookup__tab { flex: 1; padding: 8px 0; font-size: 13px; font-weight: 700;
+    border: 1px solid #d8e3df; border-radius: 8px; background: #fff; color: #5d6b66; cursor: pointer; }
+  .member-lookup__tab.is-active { background: #15594a; border-color: #15594a; color: #fff; }
+  .member-lookup__panel { display: flex; flex-direction: column; gap: 10px; }
+
+  .member-lookup__qr-frame { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px;
+    overflow: hidden; background: #16241f; }
+  .member-lookup__qr-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .member-lookup__input { font-size: 20px; font-weight: 700; letter-spacing: .04em;
+    text-align: center; padding: 12px; border: 2px solid #d8e3df; border-radius: 10px;
+    background: #fff; color: #16241f; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  .member-lookup__keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .member-lookup__keypad button { font-size: 18px; font-weight: 700; padding: 14px 0;
+    border: 1px solid #c6d6d0; border-radius: 8px; background: #fff; color: #16241f; cursor: pointer; }
+  .member-lookup__keypad button:active { background: #eff6f3; }
+  .member-lookup__key--wide { grid-column: span 1; font-size: 13px !important; color: #b23b3b; }
+
+  .member-lookup__find { margin-top: 4px; padding: 12px; border-radius: 9px; border: none;
+    background: #15594a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .member-lookup__find:disabled { opacity: .45; cursor: not-allowed; }
+  .member-lookup__find:not(:disabled):hover { background: #0f3f34; }
+
+  .member-lookup__results { background: #fff; border: 1px solid #d8e3df; border-radius: 12px;
+    padding: 18px; }
+  .member-lookup__hint { color: #8a8a8a; font-size: 14px; margin: 0; }
+
+  .member-lookup__match { display: flex; flex-direction: column; gap: 10px; }
+  .member-lookup__match-name { font-size: 20px; font-weight: 700; }
+  .member-lookup__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 4px 0; }
+  .member-lookup__stat-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em;
+    color: #6b7280; }
+  .member-lookup__stat-value { font-size: 15px; font-weight: 700; color: #14312a;
+    overflow-wrap: anywhere; }
+  .member-lookup__attach { padding: 12px; border-radius: 9px; border: none;
+    background: #15594a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .member-lookup__attach:hover { background: #0f3f34; }
+  .member-lookup__attached { color: #14312a; font-weight: 700; font-size: 15px; }
+
+  .member-lookup__list { display: flex; flex-direction: column; gap: 8px; }
+  .member-lookup__list button { text-align: left; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid #d8e3df; background: #fff; cursor: pointer; font-size: 14px; }
+  .member-lookup__list button:hover { border-color: #15594a; background: #eff6f3; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('member-lookup');
+  var input = root.querySelector('[data-phone-input]');
+  var findBtn = root.querySelector('[data-find]');
+  var resultsEl = root.querySelector('[data-results]');
+  var digits = '';
+
+  function renderInput() {
+    input.value = digits;
+    findBtn.disabled = digits.length < 7;
+  }
+
+  root.querySelector('[data-keypad]').addEventListener('click', function (e) {
+    var key = e.target.closest('[data-key]');
+    if (key) { digits += key.getAttribute('data-key'); renderInput(); return; }
+    if (e.target.closest('[data-clear]')) { digits = ''; renderInput(); return; }
+    if (e.target.closest('[data-backspace]')) { digits = digits.slice(0, -1); renderInput(); return; }
+  });
+
+  // Direct typing -- including a barcode/mag-stripe style scanner emulating a
+  // keyboard, which types digits then sends its own Enter terminator. Strip
+  // anything non-numeric so pasted/scanned punctuation doesn't break the match.
+  input.addEventListener('input', function () {
+    digits = input.value.replace(/\D/g, '');
+    renderInput();
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !findBtn.disabled) { e.preventDefault(); findBtn.click(); }
+  });
+
+  function openDb(name) {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open(name);
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function normalize(v) { return (v || '').replace(/\D/g, ''); }
+
+  function suffixMatch(a, b) {
+    if (!a || !b) return false;
+    var shorter = a.length <= b.length ? a : b;
+    var longer = a.length <= b.length ? b : a;
+    return shorter.length >= 7 && longer.endsWith(shorter);
+  }
+
+  function findContactsBy(matchFn) {
+    return openDb('storeconnect').then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('contact', 'readonly');
+        var req = tx.objectStore('contact').getAll();
+        req.onsuccess = function () {
+          db.close();
+          resolve(req.result.filter(matchFn));
+        };
+        req.onerror = function () { db.close(); reject(req.error); };
+      });
+    });
+  }
+
+  function phoneMatcher(query) {
+    return function (c) {
+      return suffixMatch(query, normalize(c.phone)) || suffixMatch(query, normalize(c.mobilephone));
+    };
+  }
+
+  // A scanned code may carry a Salesforce Id rather than a phone number.
+  // Salesforce Ids come in a 15-char case-sensitive form and an 18-char
+  // case-insensitive-safe form for the same record, so compare the first 15
+  // chars case-insensitively rather than requiring an exact match. The POS
+  // contact cache is confirmed to carry `s_c__sc_id__c`, StoreConnect's own
+  // external Id, but not confirmed to carry the plain Salesforce `Id` -- so
+  // this checks every plausible name defensively.
+  function idMatcher(query) {
+    var head = query.slice(0, 15).toLowerCase();
+    return function (c) {
+      var candidates = [c.Id, c.id, c.sfid, c.SFID, c.s_c__sc_id__c];
+      for (var i = 0; i < candidates.length; i++) {
+        var v = candidates[i];
+        if (!v) continue;
+        if (v === query) return true;
+        if (v.length >= 15 && v.slice(0, 15).toLowerCase() === head) return true;
+      }
+      return false;
+    };
+  }
+
+  // Salesforce Ids are 15 or 18 alphanumeric characters and, unlike a phone
+  // number, almost always contain letters -- used to tell a scanned Id apart
+  // from a scanned phone number.
+  function looksLikeSalesforceId(v) {
+    return /^[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?$/.test(v) && /[a-zA-Z]/.test(v);
+  }
+
+  function renderMatch(c) {
+    var name = ((c.firstname || '') + ' ' + (c.lastname || '')).trim();
+
+    resultsEl.innerHTML =
+      '<div class="member-lookup__match">' +
+        '<div class="member-lookup__match-name">' + (name || 'Customer') + '</div>' +
+        '<div class="member-lookup__stats">' +
+          '<div><div class="member-lookup__stat-label">Phone</div>' +
+            '<div class="member-lookup__stat-value">' + (c.phone || c.mobilephone || '&mdash;') + '</div></div>' +
+          '<div><div class="member-lookup__stat-label">Email</div>' +
+            '<div class="member-lookup__stat-value">' + (c.email || '&mdash;') + '</div></div>' +
+        '</div>' +
+        '<button type="button" class="member-lookup__attach" data-attach>Attach to cart</button>' +
+      '</div>';
+    resultsEl.querySelector('[data-attach]').addEventListener('click', function () {
+      scAction('cart:add_contact', { contact_sc_id: c.s_c__sc_id__c });
+      resultsEl.innerHTML = '<div class="member-lookup__attached">' + (name || 'Customer') + ' attached to the cart.</div>';
+      stopScan();
+      setTimeout(function () {
+        try { if (typeof scAction === 'function') scAction('modal:close'); } catch (err) {}
+      }, 700);
+    });
+  }
+
+  function renderList(matches) {
+    resultsEl.innerHTML = '<p class="member-lookup__hint">' + matches.length + ' customers share that number &mdash; select one:</p>' +
+      '<div class="member-lookup__list">' +
+      matches.map(function (c, i) {
+        return '<button type="button" data-pick="' + i + '">' + (c.firstname || '') + ' ' + (c.lastname || '') + '</button>';
+      }).join('') + '</div>';
+    resultsEl.querySelectorAll('[data-pick]').forEach(function (btn) {
+      btn.addEventListener('click', function () { renderMatch(matches[Number(btn.getAttribute('data-pick'))]); });
+    });
+  }
+
+  function runLookup(matchFn, notFoundMessage) {
+    resultsEl.innerHTML = '<p class="member-lookup__hint">Searching&hellip;</p>';
+    findContactsBy(matchFn).then(function (matches) {
+      if (!matches.length) {
+        resultsEl.innerHTML = '<p class="member-lookup__hint">' + notFoundMessage + '</p>';
+      } else if (matches.length === 1) {
+        renderMatch(matches[0]);
+      } else {
+        renderList(matches);
+      }
+    }).catch(function () {
+      resultsEl.innerHTML = '<p class="member-lookup__hint">Lookup failed &mdash; try again.</p>';
+    });
+  }
+
+  findBtn.addEventListener('click', function () {
+    runLookup(phoneMatcher(digits), 'No customer found for that number.');
+  });
+
+  renderInput();
+
+  // Autofocus so a scanner (a keyboard-emulating HID device) can type straight
+  // in without the cashier tapping the field first. A short delay guards
+  // against the modal's own open animation stealing focus back.
+  input.focus();
+  setTimeout(function () { input.focus(); }, 150);
+
+  // Camera scanner: native BarcodeDetector covers BOTH 1D (a loyalty card
+  // barcode) and 2D (QR), which jsQR alone cannot. jsQR stays as a QR-only
+  // fallback for browsers without BarcodeDetector.
+  var tabs = root.querySelectorAll('[data-tab]');
+  var panels = {
+    phone: root.querySelector('[data-panel="phone"]'),
+    qr: root.querySelector('[data-panel="qr"]')
+  };
+  var qrVideo = root.querySelector('[data-qr-video]');
+  var qrCanvas = root.querySelector('[data-qr-canvas]');
+  var qrStatus = root.querySelector('[data-qr-status]');
+  var qrStream = null;
+  var qrRafId = null;
+  var scanBusy = false;
+
+  var SCAN_FORMATS = ['qr_code', 'data_matrix', 'pdf417', 'aztec',
+                      'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e',
+                      'itf', 'codabar'];
+  var detector = null;
+  if (typeof window.BarcodeDetector === 'function') {
+    try { detector = new window.BarcodeDetector({ formats: SCAN_FORMATS }); }
+    catch (e) { detector = null; }
+  }
+
+  function stopScan() {
+    if (qrRafId) { cancelAnimationFrame(qrRafId); qrRafId = null; }
+    if (qrStream) { qrStream.getTracks().forEach(function (t) { t.stop(); }); qrStream = null; }
+  }
+
+  function handleScanned(raw) {
+    if (!raw) return false;
+    raw = String(raw).trim();
+    if (looksLikeSalesforceId(raw)) {
+      stopScan();
+      runLookup(idMatcher(raw), 'No customer found for that code.');
+      return true;
+    }
+    var scannedDigits = raw.replace(/\D/g, '');
+    if (scannedDigits.length >= 7) {
+      stopScan();
+      digits = scannedDigits;
+      renderInput();
+      runLookup(phoneMatcher(digits), 'No customer found for that number.');
+      return true;
+    }
+    qrStatus.textContent = 'Scanned "' + raw.slice(0, 24) +
+      '", which is not a customer ID or phone number.';
+    return false;
+  }
+
+  function scanFrame() {
+    if (!qrStream) return;
+    if (qrVideo.readyState === qrVideo.HAVE_ENOUGH_DATA) {
+      if (detector && !scanBusy) {
+        scanBusy = true;
+        detector.detect(qrVideo).then(function (codes) {
+          scanBusy = false;
+          if (codes && codes.length) handleScanned(codes[0].rawValue);
+        }).catch(function () { scanBusy = false; });
+      } else if (!detector && typeof jsQR === 'function') {
+        qrCanvas.width = qrVideo.videoWidth;
+        qrCanvas.height = qrVideo.videoHeight;
+        var ctx = qrCanvas.getContext('2d');
+        ctx.drawImage(qrVideo, 0, 0, qrCanvas.width, qrCanvas.height);
+        var frame = ctx.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+        var code = jsQR(frame.data, frame.width, frame.height);
+        if (code && code.data) handleScanned(code.data);
+      }
+    }
+    qrRafId = requestAnimationFrame(scanFrame);
+  }
+
+  function startScan() {
+    qrStatus.textContent = 'Requesting camera access…';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(function (stream) {
+        qrStream = stream;
+        qrVideo.srcObject = stream;
+        qrVideo.play();
+        qrStatus.textContent = detector
+          ? 'Scan the customer’s loyalty barcode or QR code.'
+          : 'Scan a QR code. This browser cannot read 1D barcodes.';
+        qrRafId = requestAnimationFrame(scanFrame);
+      }).catch(function () {
+        qrStatus.textContent = 'Camera unavailable — check permissions, or use the Phone Number tab instead.';
+      });
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      tabs.forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+      panels.phone.hidden = target !== 'phone';
+      panels.qr.hidden = target !== 'qr';
+      if (target === 'qr') { startScan(); } else { stopScan(); }
+    });
+  });
+})();
+</script>

@@ -1,0 +1,71 @@
+<meta name="robots" content="noindex,nofollow">
+{%- comment -%}
+Member card finder relay. Page path: /find-member. Read-only. Called by the POS view booking-checkin after a member card
+(wallet barcode token-phone, phone digits) or an email is entered; the register cannot read Orders, scan rows or card fields locally.
+Params: q = phone (digits, any punctuation, last 10 compared) or exact email; since = ISO UTC start of today on the register
+(e.g. 2026-10-31T05:00:00Z), used only to list today's scans.
+Returns <div id="member-result" data-found="1|0"> with the member (first name + last initial, level, people admitted per visit,
+expiry, member number, ids the register needs), today's scans (span[data-s]) and uncollected will call orders (span[data-o]).
+Only contacts that carry a membership level are members. No email, phone or address is returned.
+{%- endcomment -%}
+{%- assign q = current_request.params.q | strip -%}
+{%- assign since = current_request.params.since | strip -%}
+{%- assign mode = 'none' -%}
+{%- if q contains '@' -%}
+  {%- if q.size > 5 -%}{%- assign mode = 'email' -%}{%- endif -%}
+{%- else -%}
+  {%- assign dg = q | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' | replace: '.', '' | replace: '+', '' -%}
+  {%- assign dg_num = dg | plus: 0 -%}
+  {%- if dg.size >= 7 and dg.size <= 15 and dg_num > 0 -%}
+    {%- assign mode = 'phone' -%}
+    {%- assign dgsz = dg.size | minus: 10 -%}
+    {%- if dg.size > 10 -%}{%- assign dg = dg | slice: dgsz, 10 -%}{%- endif -%}
+    {%- assign pat = '%' -%}
+    {%- assign pn = dg.size | minus: 1 -%}
+    {%- for i in (0..pn) -%}{%- assign c = dg | slice: i, 1 -%}{%- assign pat = pat | append: c | append: '%' -%}{%- endfor -%}
+  {%- endif -%}
+{%- endif -%}
+{%- assign found = 0 -%}
+{%- capture out -%}
+{%- if mode == 'email' -%}{%- query 'contact' as cs, email: q -%}{%- elsif mode == 'phone' -%}{%- query 'contact' as cs, phone: pat -%}{%- endif -%}
+{%- for c in cs -%}
+  {%- assign ok = false -%}
+  {%- if mode == 'email' -%}{%- assign ok = true -%}{%- else -%}
+    {%- assign cp = c.phone | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' | replace: '.', '' | replace: '+', '' -%}
+    {%- assign cpz = cp.size | minus: 10 -%}
+    {%- if cp.size > 10 -%}{%- assign cp = cp | slice: cpz, 10 -%}{%- endif -%}
+    {%- if cp == dg -%}{%- assign ok = true -%}{%- endif -%}
+  {%- endif -%}
+  {%- assign lvl = c.custom_data.member_level__c -%}
+  {%- if ok and lvl != blank and found == 0 -%}
+    {%- assign found = 1 -%}
+    {%- assign ini = c.lastname | slice: 0, 1 -%}
+<div data-m data-sfid="{{ c.sfid | escape_once }}" data-scid="{{ c.s_c__sc_id__c | escape_once }}" data-name="{{ c.firstname | escape_once }} {{ ini | escape_once }}." data-level="{{ lvl | escape_once }}" data-admits="{{ c.custom_data.member_admits__c | escape_once }}" data-expires="{{ c.custom_data.member_expires__c | escape_once }}" data-number="{{ c.custom_data.member_number__c | escape_once }}">
+    {%- if since != blank -%}
+      {%- assign sincecond = '>=' | append: since -%}
+      {%- query 'member_scan__c' as ss, member__c: c.sfid, scanned_at__c: sincecond limit 25 -%}
+      {%- for s in ss -%}
+<span data-s data-intent="{{ s.intent__c | escape_once }}" data-guests="{{ s.guests__c | escape_once }}" data-result="{{ s.result__c | escape_once }}" data-detail="{{ s.detail__c | escape_once }}" data-at="{{ s.scanned_at__c | escape_once }}"></span>
+      {%- endfor -%}
+    {%- endif -%}
+    {%- query 'Order' as os, accountid: c.accountid, status: 'Activated' -%}
+    {%- for o in os -%}
+      {%- assign col = o.custom_data.collected_at__c -%}
+      {%- if col == blank and o.s_c__pos_order_type__c != 'COMPLETE' -%}
+        {%- assign items = '' -%}
+        {%- assign total = 0 -%}
+        {%- query 'OrderItem' as its, orderid: o.sfid -%}
+        {%- for i in its -%}
+          {%- query 'product2' as ps, sfid: i.product2id -%}
+          {%- for p in ps -%}{%- assign qn = i.quantity | round -%}{%- assign items = items | append: p.name | append: ' x' | append: qn | append: '; ' -%}{%- endfor -%}
+          {%- assign line = i.quantity | times: i.unitprice -%}
+          {%- assign total = total | plus: line -%}
+        {%- endfor -%}
+{%- if items != blank -%}<span data-o data-id="{{ o.sfid | escape_once }}" data-num="{{ o.ordernumber | escape_once }}" data-items="{{ items | escape_once }}" data-total="{{ total }}"></span>{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+</div>
+  {%- endif -%}
+{%- endfor -%}
+{%- endcapture -%}
+<div id="member-result" data-found="{{ found }}" data-mode="{{ mode }}">{{ out }}</div>

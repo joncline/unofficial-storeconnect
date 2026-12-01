@@ -1,0 +1,423 @@
+{%- comment -%}
+  Bill Payment (identifier: bill-payment) -- public-sector demo.
+
+  Takes a payment against any of a citizen's bill categories. Two ways in:
+    - a customer is already attached to the cart, so their bills are shown
+      straight away; or
+    - the agent types/scans a Bill Customer Number, same as the Citizen Search
+      inquiry tile.
+
+  FOUR CATEGORIES, one collecting product each, because the money does not all
+  go to the same place:
+
+    Property Tax     bill-fee-tax-payment       City General Fund
+    Electric Bill    bill-fee-electric-payment  City Power & Light
+    Water Bill       bill-fee-water-payment     City Water Authority
+    Parking Ticket   bill-fee-parking-payment   City General Fund
+
+  Revenue_Fund__c on each Product2 is what makes "reallocate this money to a
+  different company" demonstrable -- the same mechanism the transit ticket and
+  pet licence products use. Report on it by grouping order lines on that field.
+
+  Then two ways to pay per category, because part payments are the normal case
+  for arrears:
+    - Pay the full amount      -> cart:add_product with unit_price set
+    - Pay a different amount    -> cart:add_product with NO price, letting the
+                                   platform's own variable-pricing modal capture
+                                   it (min $1, max $10,000, presets
+                                   $50/$100/$250 plus free entry, configured on
+                                   the price book entry)
+
+  NOT VERIFIED AT A REGISTER: whether passing unit_price suppresses the
+  variable-pricing modal or merely pre-fills it. The KB says a variable-priced
+  product opens that modal before the line is added, and separately that
+  unit_price "locks the price" -- which of those wins is untested here. Either
+  way the correct amount reaches the cart, so both buttons are safe; just do not
+  promise a single-tap flow until someone has watched it on a device.
+
+  WHERE THE FIGURES COME FROM. The CONTACT record in the register's own
+  IndexedDB, so this works offline. Category totals are the four balance columns
+  (Property_Tax_Balance__c and friends); Bills_JSON__c adds the per-category bill
+  counts and overdue flags on top.
+
+  Citizen_Bill__c is still the system of record in Salesforce, and the storefront
+  queries it directly. These Contact columns are a read model maintained by
+  scripts/rollup-citizen-bills.py, because a custom object never gets an object
+  store on a POS device at 21.7.0.1 -- the device holds an advanced sync cursor
+  for it but no dbSchema entry, so its records arrive and are discarded. See
+  the StoreConnect support case that documented the custom-object sync gap.
+
+  The four balance columns were on the device before Bills_JSON__c existed, so
+  the panel still shows correct category totals and stays fully payable before
+  the Clear & Resync that brings the JSON column down. It reports the difference
+  rather than implying the itemised view is missing data.
+
+  The figures are sample data standing in for a Water Utility Billing / Property
+  Tax feed. Nothing here writes the bill back to Paid -- taking the payment
+  creates a cart line and, on checkout, a real Order and Payment; settling the
+  bill would be the integration's job in production.
+{%- endcomment -%}
+{%- comment -%}
+  current_customer.id is the sc_id UUID and resolves reliably for a
+  standard-object drop, unlike current_customer.data.*. Blank when nobody is
+  attached, which is what makes the view fall back to the account-number lookup.
+{%- endcomment -%}
+<div id="ncp" class="ncp" data-attached-id="{% if current_customer.name != blank %}{{ current_customer.id }}{% endif %}">
+  <div class="ncp__head">
+    <h2 class="ncp__title">Bill Payment</h2>
+    <p class="ncp__subtitle">Property tax, electric, water &amp; parking &mdash; part or full payment</p>
+  </div>
+
+  <div class="ncp__body">
+    <div class="ncp__panel" data-panel>
+      <p class="ncp__hint">Loading&hellip;</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  section:has(.ncp) { width: min(820px, 93vw);
+    left: calc(50% - min(410px, 46.5vw)); right: auto; }
+
+  .ncp { height: 86vh; box-sizing: border-box; display: flex; flex-direction: column;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #0f172a; background: #f6f7fa; }
+
+  .ncp__head { padding: 16px 22px; border-bottom: 1px solid #dbe0ea; background: #fff; }
+  .ncp__title { margin: 0; font-size: 22px; font-weight: 700; }
+  .ncp__subtitle { margin: 2px 0 0; font-size: 13px; color: #5b6478; }
+
+  .ncp__body { flex: 1; overflow-y: auto; padding: 20px 22px; }
+  .ncp__panel { background: #fff; border: 1px solid #dbe0ea; border-radius: 12px; padding: 20px; }
+  .ncp__hint { color: #8a8fa0; font-size: 14px; margin: 0; }
+
+  .ncp__who { font-size: 20px; font-weight: 700; }
+  .ncp__acct { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px; color: #5b6478; margin-top: 2px; }
+  .ncp__bal-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+    color: #5b6478; margin-top: 14px; }
+  .ncp__bal { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .ncp__bal--owing { color: #a12b2b; }
+  .ncp__bal--clear { color: #1a7f37; }
+  .ncp__note { font-size: 11.5px; color: #8a8fa0; margin-top: 6px; }
+
+  .ncp__cats { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+  .ncp__cat { border: 1px solid #e4e8f0; border-radius: 10px; padding: 11px 13px;
+    background: #fbfcfe; display: grid; grid-template-columns: 1fr auto; gap: 10px;
+    align-items: center; }
+  .ncp__cat-name { font-size: 15px; font-weight: 700; }
+  .ncp__cat-meta { font-size: 11.5px; color: #5b6478; margin-top: 1px; }
+  .ncp__cat-fund { font-size: 10.5px; color: #8a8fa0; margin-top: 2px;
+    text-transform: uppercase; letter-spacing: .04em; }
+  .ncp__cat-amt { font-size: 18px; font-weight: 700; text-align: right; }
+  .ncp__cat-btns { display: flex; gap: 7px; margin-top: 8px; grid-column: 1 / -1; }
+  .ncp__overdue { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #fdecec; color: #a12b2b; font-size: 10px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase; }
+
+  .ncp__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .ncp__btn { padding: 13px 18px; border-radius: 9px; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 700; }
+  .ncp__btn--sm { padding: 8px 13px; font-size: 13px; }
+  .ncp__btn--primary { background: #1a7f37; color: #fff; }
+  .ncp__btn--primary:hover { background: #14682c; }
+  .ncp__btn--ghost { background: #fff; color: #1d4ed8; border: 1px solid #cbd3e1; }
+  .ncp__btn--ghost:hover { background: #eef2fb; }
+
+  .ncp__lookup { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .ncp__input { flex: 1 1 220px; font-size: 18px; font-weight: 700; letter-spacing: .04em;
+    padding: 11px 12px; border: 2px solid #dbe0ea; border-radius: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ncp__done { color: #1a7f37; font-weight: 700; font-size: 16px; }
+  .ncp__missing { color: #8a6d00; font-size: 12.5px; background: #fff8e1;
+    border-radius: 8px; padding: 9px 11px; margin-top: 12px; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ncp');
+  if (!root) return;
+  var panel = root.querySelector('[data-panel]');
+  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+  // Bill_Type__c -> the product that collects it, and the authority the money
+  // belongs to. The fund shown here is display only; the real allocation lives
+  // on Product2.Revenue_Fund__c, which is what a report would group by.
+  var CATEGORY = {
+    'Property Tax':   { code: 'bill-fee-tax-payment',      fund: 'City General Fund',
+                        field: 'property_tax_balance__c' },
+    'Electric Bill':  { code: 'bill-fee-electric-payment', fund: 'City Power & Light',
+                        field: 'electric_bill_balance__c' },
+    'Water Bill':     { code: 'bill-fee-water-payment',    fund: 'City Water Authority',
+                        field: 'water_bill_balance__c' },
+    'Parking Ticket': { code: 'bill-fee-parking-payment',  fund: 'City General Fund',
+                        field: 'parking_fines_balance__c' }
+  };
+  var ORDER = ['Property Tax', 'Electric Bill', 'Water Bill', 'Parking Ticket'];
+
+  // Set by the Liquid above when a customer is already on the cart.
+  var attachedId = root.getAttribute('data-attached-id') || '';
+
+  function readField(rec, base) {
+    var want = base.toLowerCase();
+    var keys = Object.keys(rec);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) {
+        var v = rec[keys[i]];
+        if (v !== undefined && v !== null) return v;
+      }
+    }
+    return null;
+  }
+  function digitsOnly(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('storeconnect');
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function withContacts(fn) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var store = db.transaction('contact', 'readonly').objectStore('contact');
+        var req = fn(store);
+        req.onsuccess = function () { db.close(); resolve(req.result); };
+        req.onerror = function () { db.close(); reject(req.error); };
+      });
+    });
+  }
+
+  function nameOf(rec) {
+    return ((readField(rec, 'firstname') || '') + ' ' + (readField(rec, 'lastname') || '')).trim();
+  }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+           '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // Does the record actually carry this column? A citizen who owes nothing and
+  // a column that has not reached the device both read as null, and saying
+  // "nothing owing" when the truth is "not synced" would be a lie in the middle
+  // of a demo about billing data. Key presence is what separates the two.
+  function hasField(rec, base) {
+    var want = base.toLowerCase();
+    var keys = Object.keys(rec);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) return true;
+    }
+    return false;
+  }
+
+  // One citizen's billing, read off the CONTACT record. See the comment block
+  // at the top of this file for why the child object is not read directly.
+  //
+  // Category totals come from the four balance columns, which were on the device
+  // before Bills_JSON__c existed. When the JSON column is present it supersedes
+  // them and adds the per-bill counts, due dates and overdue flags.
+  function readBilling(rec) {
+    var out = { haveCategories: false, haveJson: false, itemized: false,
+                malformed: false, byType: {}, total: 0 };
+
+    ORDER.forEach(function (t) {
+      var f = CATEGORY[t].field;
+      if (!hasField(rec, f)) return;
+      out.haveCategories = true;
+      var amt = Number(readField(rec, f) || 0);
+      out.byType[t] = { total: amt, count: amt > 0 ? 1 : 0, overdue: false };
+    });
+
+    out.haveJson = hasField(rec, 'bills_json__c');
+    var raw = out.haveJson ? readField(rec, 'bills_json__c') : null;
+    if (raw) {
+      var parsed;
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = undefined; }
+      if (!Array.isArray(parsed)) {
+        out.malformed = true;
+      } else {
+        out.itemized = true;
+        out.byType = {};
+        var now = today();
+        parsed.forEach(function (b) {
+          var type = String(b.type || '');
+          var amt = Number(b.amount || 0);
+          var g = out.byType[type] ||
+                  (out.byType[type] = { total: 0, count: 0, overdue: false });
+          g.total += amt;
+          g.count += 1;
+          if (b.due && String(b.due).slice(0, 10) < now) g.overdue = true;
+        });
+      }
+    }
+
+    Object.keys(out.byType).forEach(function (k) { out.total += out.byType[k].total; });
+    return out;
+  }
+
+  // Adding the payment to the cart.
+  //
+  // DO NOT auto-close this modal. An earlier version fired modal:close on a
+  // ~900ms timer, which broke the part-payment path: adding a variable-priced
+  // product opens the PLATFORM's own amount-capture modal on top of this one,
+  // and modal:close closes the topmost modal -- so the timer dismissed the
+  // amount prompt about a second after it appeared, which read as the window
+  // reverting on its own.
+  //
+  // Closing is manual for both paths. That is also safe against the still-
+  // unverified question of whether passing unit_price suppresses that platform
+  // prompt or merely pre-fills it: either way nothing here races it.
+  function addPayment(rec, type, amount) {
+    var cat = CATEGORY[type];
+    if (!cat) {
+      panel.innerHTML = '<div class="ncp__missing">No payment product configured for "' +
+        type + '".</div>';
+      return;
+    }
+    var acct = readField(rec, 'bill_customer_number__c');
+    var params = {
+      product_code: cat.code,
+      quantity: 1,
+      name: type + ' Payment' + (acct ? ' — Acct ' + acct : '')
+    };
+    // Omit unit_price to hand the amount capture to the platform's
+    // variable-pricing modal; pass it to pay an exact amount.
+    if (amount != null) params.unit_price = amount;
+    scAction('cart:add_product', params);
+
+    panel.innerHTML = '<div class="ncp__done">' +
+      (amount != null ? money.format(amount) + ' — ' + type + ' added to the cart.'
+                      : type + ': enter the amount in the prompt to add the payment.') +
+      '</div>' +
+      '<p class="ncp__note">Collected for ' + cat.fund + '. Take it at checkout like any ' +
+      'other line. This demo does not write the bill back to Paid.</p>' +
+      '<div class="ncp__actions">' +
+        '<button type="button" class="ncp__btn ncp__btn--ghost" data-close>Close</button>' +
+      '</div>';
+
+    panel.querySelector('[data-close]').addEventListener('click', function () {
+      try { if (typeof scAction === 'function') scAction('modal:close'); } catch (e) {}
+    });
+  }
+
+  function renderCitizen(rec) {
+    var acct = readField(rec, 'bill_customer_number__c');
+    var state = readBilling(rec);
+    var html = '<div class="ncp__who">' + nameOf(rec) + '</div>' +
+      (acct ? '<div class="ncp__acct">Account ' + acct + '</div>' : '');
+
+    if (!state.haveCategories && !state.haveJson) {
+      html += '<div class="ncp__missing">Billing detail is not on this device yet &mdash; ' +
+              'run a full Clear &amp; Resync on the register.</div>';
+      panel.innerHTML = html;
+      return;
+    }
+    if (state.malformed && !state.haveCategories) {
+      html += '<div class="ncp__missing">Bill detail on this device could not be read.</div>';
+      panel.innerHTML = html;
+      return;
+    }
+
+    html += '<div class="ncp__bal-label">Total outstanding</div>' +
+      '<div class="ncp__bal ' + (state.total > 0 ? 'ncp__bal--owing' : 'ncp__bal--clear') + '">' +
+      money.format(state.total) + '</div>';
+
+    var present = ORDER.filter(function (t) { return state.byType[t]; });
+    if (!present.length) {
+      html += '<p class="ncp__note">Nothing owing. A payment can still be taken against ' +
+              'any category if they want to pay ahead.</p>';
+      present = ORDER;
+    }
+
+    html += '<div class="ncp__cats">' + present.map(function (type, i) {
+      var row = state.byType[type] || { total: 0, count: 0, overdue: false };
+      var cat = CATEGORY[type];
+      return '<div class="ncp__cat">' +
+          '<div>' +
+            '<div class="ncp__cat-name">' + type +
+              (row.overdue ? '<span class="ncp__overdue">Overdue</span>' : '') + '</div>' +
+            '<div class="ncp__cat-meta">' +
+              (state.itemized
+                ? (row.count ? row.count + ' open bill' + (row.count === 1 ? '' : 's')
+                             : 'Nothing outstanding')
+                : (row.total > 0 ? 'Category total' : 'Nothing outstanding')) + '</div>' +
+            '<div class="ncp__cat-fund">' + cat.fund + '</div>' +
+          '</div>' +
+          '<div class="ncp__cat-amt">' + money.format(row.total) + '</div>' +
+          '<div class="ncp__cat-btns">' +
+            (row.total > 0
+              ? '<button type="button" class="ncp__btn ncp__btn--sm ncp__btn--primary" ' +
+                'data-pay-full="' + i + '">Pay ' + money.format(row.total) + '</button>'
+              : '') +
+            '<button type="button" class="ncp__btn ncp__btn--sm ncp__btn--ghost" ' +
+              'data-pay-other="' + i + '">Other amount</button>' +
+          '</div>' +
+        '</div>';
+    }).join('') + '</div>';
+
+    html += '<p class="ncp__note">Sample data standing in for the city billing system.' +
+      (state.itemized ? '' : ' Category totals only until the register is resynced.') +
+      '</p>';
+    panel.innerHTML = html;
+
+    panel.querySelectorAll('[data-pay-full]').forEach(function (btn) {
+      var type = present[Number(btn.getAttribute('data-pay-full'))];
+      btn.addEventListener('click', function () {
+        addPayment(rec, type, state.byType[type].total);
+      });
+    });
+    panel.querySelectorAll('[data-pay-other]').forEach(function (btn) {
+      var type = present[Number(btn.getAttribute('data-pay-other'))];
+      btn.addEventListener('click', function () { addPayment(rec, type, null); });
+    });
+  }
+
+  function renderLookup(message) {
+    panel.innerHTML =
+      (message ? '<p class="ncp__hint">' + message + '</p>' : '') +
+      '<div class="ncp__bal-label">Bill Customer Number</div>' +
+      '<div class="ncp__lookup">' +
+        '<input class="ncp__input" type="text" inputmode="numeric" placeholder="e.g. 4400100017" data-acct autocomplete="off">' +
+        '<button type="button" class="ncp__btn ncp__btn--primary" data-find>Look up</button>' +
+      '</div>' +
+      '<p class="ncp__note">Type it or scan it. A scanner sends its own Enter.</p>';
+
+    var input = panel.querySelector('[data-acct]');
+    var find = panel.querySelector('[data-find]');
+
+    function go() {
+      var q = digitsOnly(input.value);
+      if (q.length < 4) return;
+      panel.innerHTML = '<p class="ncp__hint">Searching&hellip;</p>';
+      withContacts(function (s) { return s.getAll(); }).then(function (all) {
+        var hit = all.filter(function (c) {
+          var b = digitsOnly(readField(c, 'bill_customer_number__c'));
+          return b && b === q;
+        });
+        if (!hit.length) renderLookup('No account found for ' + q + '.');
+        else renderCitizen(hit[0]);
+      }).catch(function () { renderLookup('Lookup failed — try again.'); });
+    }
+
+    find.addEventListener('click', go);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); go(); }
+    });
+    input.focus();
+    setTimeout(function () { input.focus(); }, 150);
+  }
+
+  // Prefer whoever is already on the cart; otherwise ask for an account number.
+  if (attachedId) {
+    withContacts(function (s) { return s.get(attachedId); }).then(function (rec) {
+      if (rec) renderCitizen(rec);
+      else renderLookup('That customer is not on this device yet.');
+    }).catch(function () { renderLookup(); });
+  } else {
+    renderLookup();
+  }
+})();
+</script>

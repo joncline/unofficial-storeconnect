@@ -1,0 +1,21 @@
+{%- comment -%}
+Check in ticket holder tile face (example). Identifier: booking-checkin-tile. Shown ONLY on ONE outlet: substitute your
+register code for desk-register-example below (the install script does this with --register-code). Every other outlet gets the invisible hide-marker pattern,
+so the cell stays empty there.
+{%- endcomment -%}
+{% if current_outlet.register_code == 'desk-register-example' %}
+<div class="ci-tile">
+  <svg class="ci-tile__icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 18h48v10a4 4 0 0 0 0 8v10H8V36a4 4 0 0 0 0-8z"/><path d="M24 32l6 6 11-12"/></svg>
+  <div class="ci-tile__title">Check in ticket holder</div>
+  <div class="ci-tile__subtitle">Scan a ticket or member card</div>
+</div>
+<style>
+  .ci-tile { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: #f5f5f4; color: #1c1917; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 6px; text-align: center; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .ci-tile__icon { width: 26%; max-width: 40px; max-height: 34%; height: auto; flex-shrink: 0; color: #57534e; margin-bottom: 0; }
+  .ci-tile__title { font-size: 1rem; font-weight: 700; line-height: 1.05; }
+  .ci-tile__subtitle { font-size: .75rem; line-height: 1.1; color: #6b7280; }
+</style>
+{% else %}
+<style>.sc-action-card:has([data-pos-hide]) { display: none !important; }</style>
+<div data-pos-hide></div>
+{% endif %}

@@ -1,0 +1,406 @@
+{%- comment -%}
+Check in ticket holder and member card scan. A CUSTOM POS view, not a shipped StoreConnect feature. Identifier: booking-checkin.
+MEMBER CARD: a scanned member wallet code (token-phone), phone digits or email that resolves to a member (relay /find-member) shows the member
+and five actions: Admission, Attach to cart (cart:add_contact), Will call, Event check-in, Member status. Every action writes a scan row through
+scAction('record:save') on a Contact field (scan_log_request__c) that the Flow Log Member Scan From Register turns into a Member Scan record.
+Non-members and ticket codes keep the ticket check-in flow below.
+Opened by the Information Desk tile (Pos Action Item "Check in ticket holder", modal:open:view view_identifier=booking-checkin).
+
+ONE field accepts: a scanned barcode or QR (a scanner types the value then Enter), a typed email address, or a typed phone number.
+Pass code = the Booking s_c__sC_Id__c UUID (what the order-page pass QR and Code 128 barcode encode).
+LOOKUP: the register cannot query Bookings or Attendees locally, so the view calls the relay page GET /find-booking?q=<value>&date=<yyyy-mm-dd>
+(relay-page pattern from the KB article "Bring external data into POS"). The relay returns booking-holder first name + last initial,
+ticket, time, status, and attendees (first name + last initial, checked in or not). It never returns email, phone or address.
+CHECK IN: the device cannot write Booking or Attendee (tables keyed on sfid). The view saves a NEW Contact with scAction('record:save',
+{ object_name:'contact', check_in_log_request__c: 13-digit timestamp + up to six 36-char attendee UUIDs }); the Salesforce Flow
+"Check-In From Register" ticks Attended and sets the Booking attended when all are in. The view then polls the relay until
+Salesforce shows the attendee as in. Offline: lookup needs the network (relay); a check-in already queued on the device still uploads.
+Camera scan is optional (jsQR 1.4.0 from jsDelivr). No credentials in this file.
+{%- endcomment -%}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<div id="ci" class="ci">
+  <h2 class="ci__title">Check in ticket holder or scan a member card</h2>
+  <p class="ci__sub">Scan the member card or ticket barcode or QR code, or type an email address or phone number, then press Enter.</p>
+  <label class="ci__label" for="ci-q">Card, ticket, email or phone</label>
+  <div class="ci__bar">
+    <input type="text" id="ci-q" class="ci__input" data-q autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Scan, or type email / phone" aria-label="Barcode, QR value, email or phone">
+    <button type="button" class="ci__btn" data-find>Find</button>
+  </div>
+  <div class="ci__bar ci__bar--opts">
+    <label class="ci__label ci__label--inline" for="ci-date">Visit date</label>
+    <input type="date" id="ci-date" class="ci__date" data-date aria-label="Visit date (emails and phone numbers only)">
+    <button type="button" class="ci__btn ci__btn--alt" data-today>Today</button>
+    <button type="button" class="ci__btn ci__btn--alt" data-scan>Use camera</button>
+  </div>
+  <video class="ci__video" data-video playsinline muted hidden></video>
+  <canvas data-canvas hidden></canvas>
+  <p class="ci__status" data-status aria-live="polite"></p>
+  <div data-out aria-live="polite"></div>
+  <p class="ci__note">Names show as first name and last initial. The visit date narrows email and phone results; a scanned pass is found on any date. Check-in is saved on this register, then uploads to Salesforce, which marks the attendee and booking attended. It confirms on screen after a few seconds.</p>
+</div>
+<style>
+  .ci { box-sizing: border-box; padding: 20px; max-height: 85vh; overflow: auto; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1917; background: #fff; min-width: min(600px, 92vw); }
+  .ci__title { margin: 0; font-size: 1.5rem; }
+  .ci__sub { margin: 4px 0 12px; color: #6b7280; font-size: .9rem; }
+  .ci__label { display: block; margin: 0 0 4px; font-size: .85rem; color: #6b7280; }
+  .ci__label--inline { display: inline-block; margin: 0 8px 0 0; }
+  .ci__bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .ci__input { flex: 1; min-width: 200px; box-sizing: border-box; min-height: 52px; padding: 10px 14px; font-size: 1.1rem; border: 2px solid #d6d3d1; border-radius: 10px; }
+  .ci__input:focus, .ci__date:focus { outline: 3px solid #7a0019; outline-offset: 1px; }
+  .ci__date { min-height: 44px; padding: 6px 10px; font-size: 1rem; border: 2px solid #d6d3d1; border-radius: 8px; }
+  .ci__btn { min-height: 52px; padding: 10px 18px; font-size: 1.05rem; font-weight: 600; border: 0; border-radius: 10px; background: #7a0019; color: #fff; cursor: pointer; }
+  .ci__btn:disabled { opacity: .5; }
+  .ci__btn--alt { min-height: 44px; background: #fff; color: #57534e; border: 2px solid #7a0019; }
+  .ci__video { width: 100%; max-height: 280px; border-radius: 10px; background: #000; margin-bottom: 8px; }
+  .ci__status { color: #6b7280; font-size: .9rem; min-height: 1.2em; margin: 0 0 6px; }
+  .ci__card { border: 2px solid #d6d3d1; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ci__banner { border-radius: 10px; padding: 10px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+  .ci__banner--ok { background: #e6f4ea; color: #1e6b34; }
+  .ci__banner--done { background: #fff4d6; color: #7a5200; }
+  .ci__banner--bad { background: #fde8e8; color: #9b1c1c; }
+  .ci__head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ci__meta { color: #6b7280; margin: 2px 0 8px; font-size: .95rem; }
+  .ci__row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; gap: 8px; }
+  .ci__row:last-of-type { border-bottom: 0; }
+  .ci__tag { font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .ci__tag--in { background: #fff4d6; color: #7a5200; }
+  .ci__go { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: #7a0019; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .ci__all { width: 100%; margin-top: 10px; }
+  .ci__err { color: #9b1c1c; }
+  .ci__mem { border: 2px solid #7a0019; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #f5f5f4; }
+  .ci__memhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ci__memname { font-size: 1.25rem; font-weight: 800; }
+  .ci__pill { background: #7a0019; color: #fff; border-radius: 99px; padding: 3px 12px; font-weight: 700; font-size: .85rem; }
+  .ci__acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+  .ci__act { min-height: 52px; padding: 8px 10px; font-size: 1rem; font-weight: 700; border: 2px solid #7a0019; border-radius: 10px; background: #fff; color: #57534e; cursor: pointer; }
+  .ci__act--on { background: #7a0019; color: #fff; }
+  .ci__sub2 { margin-top: 10px; }
+  .ci__step { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .ci__step button { min-width: 44px; min-height: 44px; font-size: 1.3rem; font-weight: 700; border: 2px solid #7a0019; border-radius: 8px; background: #fff; color: #57534e; }
+  .ci__step output { min-width: 2ch; text-align: center; font-size: 1.4rem; font-weight: 800; }
+  .ci__sel { min-height: 48px; font-size: 1rem; padding: 6px 10px; border: 2px solid #d6d3d1; border-radius: 8px; max-width: 100%; }
+  .ci__warn { color: #9b1c1c; font-weight: 700; }
+  .ci__note { margin: 14px 0 0; font-size: .8rem; color: #6b7280; }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('ci');
+  if (!root || root.getAttribute('data-init')) { return; }
+  root.setAttribute('data-init', '1');
+  var RELAY = '/find-booking';
+  var UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  var q = root.querySelector('[data-q]'), dateEl = root.querySelector('[data-date]'), out = root.querySelector('[data-out]');
+  var statusEl = root.querySelector('[data-status]'), video = root.querySelector('[data-video]'), canvas = root.querySelector('[data-canvas]');
+  var scanBtn = root.querySelector('[data-scan]');
+  var stream = null, raf = null, busy = false, seq = 0, pollTimer = null, polls = 0;
+  var tgt = out;     // where ticket cards draw: out (ticket mode) or the member admission area
+  var mem = null, memBase = 0, memSess = [], memQ = '', memSince = '';
+  var OUTLET = '{{ current_outlet.name | escape }}';
+  var EVENTS = ['Members evening', 'Season preview', 'Early entry sale day'];
+  var books = [];   // current results, each { code, ticket, when, status, who, people:[{id,name,inn,saved,confirmed,pending,err}] }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function today() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function banner(cls, text) { return '<div class="ci__banner ci__banner--' + cls + '">' + esc(text) + '</div>'; }
+  function setStatus(t) { statusEl.textContent = t || ''; }
+
+  dateEl.value = today();
+
+  function fetchRelay(value, date) {
+    var url = RELAY + '?q=' + encodeURIComponent(value) + (date ? '&date=' + encodeURIComponent(date) : '');
+    return fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); })
+      .then(function (html) {
+        var el = new DOMParser().parseFromString(html, 'text/html').getElementById('booking-result');
+        if (!el) { throw new Error('no marker'); }
+        return [].slice.call(el.querySelectorAll('[data-b]')).map(function (b) {
+          return {
+            code: b.getAttribute('data-code') || '', ticket: b.getAttribute('data-ticket') || '', when: b.getAttribute('data-when') || '',
+            status: (b.getAttribute('data-status') || '').toLowerCase(), who: b.getAttribute('data-who') || '',
+            people: [].slice.call(b.querySelectorAll('[data-a]')).map(function (p) {
+              return { id: p.getAttribute('data-id') || '', name: p.getAttribute('data-n') || '', inn: p.getAttribute('data-in') === '1', saved: false, confirmed: false, pending: false, err: '' };
+            })
+          };
+        });
+      });
+  }
+
+  function draw() {
+    if (!books.length) { return; }
+    var html = books.map(function (m, bi) {
+      var ppl = m.people;
+      var done = ppl.filter(function (p) { return p.inn || p.saved; }).length;
+      var remaining = ppl.length - done;
+      var sess = ppl.some(function (p) { return p.saved; });
+      var head;
+      if (m.status === 'cancelled') { head = banner('bad', 'PASS CANCELED'); }
+      else if (ppl.length && done === ppl.length) { head = banner('done', sess ? 'CHECKED IN' : 'ALREADY CHECKED IN'); }
+      else if (done > 0) { head = banner('done', done + ' of ' + ppl.length + ' checked in'); }
+      else { head = banner('ok', 'Valid pass - not yet checked in'); }
+      var d = m.when.slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d !== today()) { head += banner('bad', 'This ticket is for ' + d + ', not today'); }
+      var rows = ppl.map(function (p, pi) {
+        var right;
+        if (p.saved) { right = '<span class="ci__tag ci__tag--in">' + (p.confirmed ? 'Checked in - saved to Salesforce' : 'Checked in - queued, syncing') + '</span>'; }
+        else if (p.inn) { right = '<span class="ci__tag ci__tag--in">Checked in</span>'; }
+        else if (m.status === 'cancelled' || !p.id) { right = '<span class="ci__tag">Not yet</span>'; }
+        else { right = '<button type="button" class="ci__go" data-one="' + bi + ':' + pi + '">Check in</button>'; }
+        return '<div class="ci__row"><span>' + esc(p.name) + (p.err ? '<br><small class="ci__err">' + esc(p.err) + '</small>' : '') + '</span>' + right + '</div>';
+      }).join('');
+      if (!ppl.length) { rows = '<div class="ci__meta">No attendee names entered yet.</div>'; }
+      var all = (remaining > 1 && m.status !== 'cancelled') ? '<button type="button" class="ci__btn ci__all" data-all="' + bi + '">Check in all remaining (' + remaining + ')</button>' : '';
+      return '<div class="ci__card">' + head + '<div class="ci__head"><strong>' + esc(m.who) + '</strong><span>' + esc(m.ticket) + '</span></div>' +
+        '<div class="ci__meta">Visit ' + esc(m.when.replace(/:00(\.\d+)?Z?$/, '')) + ' &middot; ' + ppl.length + (ppl.length === 1 ? ' attendee' : ' attendees') + ' &middot; ' + esc(m.status) + '</div>' + rows + all + '</div>';
+    }).join('');
+    tgt.innerHTML = html;
+  }
+
+  function saveBatch(list, tname) {
+    var todo = list.filter(function (p) { return !p.inn && !p.saved && !p.pending && p.id; });
+    for (var i = 0; i < todo.length; i += 6) {
+      (function (chunk) {
+        chunk.forEach(function (p) { p.pending = true; p.err = ''; });
+        seq += 1;
+        var req = String(Date.now() + seq) + chunk.map(function (p) { return p.id; }).join('');
+        function ok() { chunk.forEach(function (p) { p.saved = true; p.pending = false; }); draw(); startPoll(); logScan('AD', chunk.length, 'K', mem ? mem.sfid : '', 'Ticket check-in: ' + (tname || '')); if (mem) { memSess.push(chunk.length); var al = out.querySelector('[data-allow]'); if (al) { al.textContent = allowText(); } } }
+        function bad() { chunk.forEach(function (p) { p.pending = false; p.err = 'Could not save on this device. Try again.'; }); draw(); }
+        try {
+          Promise.resolve(scAction('record:save', { object_name: 'contact', lastname: 'Check-In Request', check_in_log_request__c: req })).then(ok).catch(bad);
+        } catch (e) { bad(); }
+      })(todo.slice(i, i + 6));
+    }
+  }
+
+  function startPoll() {
+    if (pollTimer) { return; }
+    polls = 0;
+    pollTimer = setInterval(function () {
+      polls += 1;
+      var waiting = books.filter(function (m) { return m.people.some(function (p) { return p.saved && !p.confirmed; }); });
+      if (!waiting.length || polls > 24) { clearInterval(pollTimer); pollTimer = null; return; }
+      waiting.forEach(function (m) {
+        fetchRelay(m.code, '').then(function (res) {
+          var fresh = res[0]; if (!fresh) { return; }
+          fresh.people.forEach(function (f) { m.people.forEach(function (p) { if (p.id === f.id && p.saved && f.inn) { p.confirmed = true; } }); });
+          draw();
+        }).catch(function () {});
+      });
+    }, 5000);
+  }
+
+  function find(raw) {
+    if (busy) { return; }
+    var v = String(raw == null ? q.value : raw).trim();
+    if (!v) { setStatus('Type or scan something first.'); return; }
+    var km = /^[0-9a-f]{8}-(\d{7,15})$/i.exec(v);   // Member wallet card: random 8-hex token + dash + phone digits
+    if (km) { v = km[1]; }
+    var m = UUID.exec(v);
+    var isCode = !!m && v.indexOf('@') < 0;
+    var value = isCode ? m[0].toLowerCase() : v;
+    var digits = v.replace(/\D/g, '');
+    if (!isCode && v.indexOf('@') < 0 && digits.length < 7) { out.innerHTML = banner('bad', 'Enter a full email address, a phone number (7 or more digits), or scan a pass.'); return; }
+    busy = true; books = []; mem = null; tgt = out; out.innerHTML = ''; setStatus('Looking up...');
+    (isCode ? Promise.resolve(null) : fetchMember(value).catch(function () { return null; }))
+      .then(function (m) {
+        if (m) { showMember(m, value); setStatus('Member found.'); q.value = ''; return; }
+        return fetchRelay(value, isCode ? '' : dateEl.value).then(function (res) {
+          books = res;
+          if (!res.length) {
+            out.innerHTML = banner('bad', isCode ? 'Pass not recognised' : 'No ticket found for ' + (v.indexOf('@') >= 0 ? 'that email' : 'that phone number') + (dateEl.value ? ' on ' + dateEl.value : '') + '. Try another date, or scan the pass.');
+            setStatus('');
+          } else { setStatus(res.length + (res.length === 1 ? ' ticket found.' : ' tickets found.')); draw(); }
+          q.value = '';
+        });
+      })
+      .catch(function () { out.innerHTML = banner('bad', 'Lookup unavailable (offline?). Try again.'); setStatus(''); })
+      .then(function () { busy = false; try { q.focus(); } catch (x) {} });
+  }
+
+
+  // ---------- member card scan ----------
+  var MEMBER_RELAY = '/find-member';
+  function zpad(n, w) { var t = String(n); while (t.length < w) { t = '0' + t; } return t; }
+  function localMidnightIso() { var d = new Date(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return d.toISOString().replace(/\.\d+Z$/, 'Z'); }
+  function hhmm(iso) { var d = new Date(iso); return isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  // Writes one scan row (Flow Log Member Scan From Register). Fixed layout: ts13 intent2 people2 result1 member18 outlet|detail
+  function logScan(intent, people, result, memberId, detail) {
+    var mid = (memberId && memberId.length === 18) ? memberId : '000000000000000000';
+    var req = String(Date.now()) + intent + zpad(Math.min(99, Math.max(0, people || 0)), 2) + result + mid + String(OUTLET).replace(/\|/g, ' ') + '|' + String(detail || '').replace(/\|/g, ' ').slice(0, 150);
+    try { return Promise.resolve(scAction('record:save', { object_name: 'contact', lastname: 'Check-In Request', scan_log_request__c: req })); }
+    catch (e) { return Promise.reject(e); }
+  }
+  function fetchMember(value) {
+    memSince = localMidnightIso();
+    var url = MEMBER_RELAY + '?q=' + encodeURIComponent(value) + '&since=' + encodeURIComponent(memSince);
+    return fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); })
+      .then(function (html) {
+        var el = new DOMParser().parseFromString(html, 'text/html').getElementById('member-result');
+        if (!el) { throw new Error('no marker'); }
+        var m = el.querySelector('[data-m]');
+        if (!m) { return null; }
+        var g = function (n) { return m.getAttribute(n) || ''; };
+        return {
+          sfid: g('data-sfid'), scid: g('data-scid'), name: g('data-name'), level: g('data-level'), admits: parseInt(g('data-admits'), 10) || 0,
+          expires: g('data-expires'), number: g('data-number'),
+          scans: [].slice.call(m.querySelectorAll('[data-s]')).map(function (x) { return { intent: x.getAttribute('data-intent') || '', guests: parseInt(x.getAttribute('data-guests'), 10) || 0, result: x.getAttribute('data-result') || '', detail: x.getAttribute('data-detail') || '', at: x.getAttribute('data-at') || '' }; }),
+          orders: [].slice.call(m.querySelectorAll('[data-o]')).map(function (x) { return { id: x.getAttribute('data-id') || '', num: x.getAttribute('data-num') || '', items: x.getAttribute('data-items') || '', total: x.getAttribute('data-total') || '', done: false }; })
+        };
+      });
+  }
+  function usedToday() {
+    var n = 0, c = 0;
+    mem.scans.forEach(function (x) { if (x.intent === 'Admission' && x.result !== 'Nothing found') { n += x.guests; c += 1; } });
+    var sess = (c >= memBase + memSess.length) ? 0 : memSess.reduce(function (a, b) { return a + b; }, 0);
+    return n + sess;
+  }
+  function drawMember(active) {
+    var m = mem;
+    var head = '<div class="ci__mem"><div class="ci__memhead"><span class="ci__memname">' + esc(m.name) + '</span><span class="ci__pill">' + esc(m.level) + ' member</span></div>' +
+      '<div class="ci__meta">Member no. ' + esc(m.number || 'not set') + ' &middot; Expires ' + esc(m.expires || 'not set') + ' &middot; Admits up to ' + m.admits + (m.admits === 1 ? ' person' : ' people') + ' per visit</div>' +
+      '<div class="ci__acts">' +
+      [['adm', 'Admission'], ['cart', 'Attach to cart'], ['wc', 'Will call (' + m.orders.filter(function (o) { return !o.done; }).length + ')'], ['evt', 'Event check-in'], ['stat', 'Member status']].map(function (a) {
+        return '<button type="button" class="ci__act' + (active === a[0] ? ' ci__act--on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') +
+      '</div><div class="ci__sub2" data-sub></div></div>';
+    out.innerHTML = head;
+    tgt = out.querySelector('[data-sub]');
+  }
+  function subHtml(h) { var el = out.querySelector('[data-sub]'); if (el) { el.innerHTML = h; } tgt = el || out; }
+  function allowText() { var u = usedToday(), l = Math.max(0, mem.admits - u); return 'Allowed ' + mem.admits + ' \u00b7 admitted today ' + u + ' \u00b7 ' + l + ' left' + (u > mem.admits ? ' (over by ' + (u - mem.admits) + ')' : ''); }
+  function admissionPane() {
+    var allowed = mem.admits, used = usedToday(), left = Math.max(0, allowed - used);
+    var h = '<div class="ci__meta"><strong data-allow>' + allowText() + '</strong></div>' +
+      '<div class="ci__card"><strong>Member entry without a ticket</strong><div class="ci__meta">Includes the member. Counts against the level allowance.</div>' +
+      '<div class="ci__step"><button type="button" data-step="-1" aria-label="Fewer">-</button><output data-n>' + 1 + '</output><button type="button" data-step="1" aria-label="More">+</button><span class="ci__warn" data-over></span></div>' +
+      '<button type="button" class="ci__btn ci__all" data-admit>Admit</button></div><div data-tix></div>';
+    subHtml(h); stepRefresh();
+    var tix = out.querySelector('[data-tix]'); tgt = tix;
+    var ph = memQ;
+    fetchRelay(ph, today()).then(function (res) { books = res; if (res.length) { tix.innerHTML = '<div class="ci__meta"><strong>Tickets for today</strong></div>'; draw(); } else { tix.innerHTML = '<div class="ci__meta">No ticket booked for today. Use member entry above.</div>'; } }).catch(function () { tix.innerHTML = '<div class="ci__meta">Ticket lookup unavailable (offline?).</div>'; });
+  }
+  function stepRefresh() {
+    var n = +out.querySelector('[data-n]').textContent, over = (usedToday() + n) - mem.admits;
+    var ov = out.querySelector('[data-over]'), btn = out.querySelector('[data-admit]');
+    if (ov) { ov.textContent = over > 0 ? 'Over allowance by ' + over : ''; }
+    if (btn) { btn.textContent = over > 0 ? 'Admit anyway (over by ' + over + ')' : 'Admit ' + n + (n === 1 ? ' person' : ' people'); }
+  }
+  function doAdmit() {
+    var n = +out.querySelector('[data-n]').textContent, over = (usedToday() + n) - mem.admits;
+    logScan('AD', n, over > 0 ? 'O' : 'K', mem.sfid, 'Member entry, no ticket').then(function () {
+      memSess.push(n); setStatus(over > 0 ? 'Admission recorded, over allowance by ' + over + '.' : 'Admission recorded.'); admissionPane(); pollMember();
+    }).catch(function () { setStatus('Could not save on this device. Try again.'); });
+  }
+  function cartPane() {
+    subHtml('<div class="ci__card"><strong>Attach ' + esc(mem.name) + ' to the cart</strong><div class="ci__meta">The member price book and member pricing apply to the cart.</div><button type="button" class="ci__btn ci__all" data-attach>Attach to current cart</button><p class="ci__status" data-cartmsg></p></div>');
+  }
+  function doAttach() {
+    var msg = out.querySelector('[data-cartmsg]');
+    if (!mem.scid) { msg.textContent = 'This member has no register customer id yet.'; return; }
+    var p;
+    try { p = Promise.resolve(scAction('cart:add_contact', { contact_sc_id: mem.scid })); } catch (e) { p = Promise.reject(e); }
+    p.then(function () {
+      msg.textContent = 'Attached. Closing so you can see the cart.';
+      logScan('CU', 0, 'K', mem.sfid, 'Attached to cart');
+      setTimeout(function () { try { scAction('modal:close'); } catch (e) { msg.textContent = 'Attached. Close this window to see the cart.'; } }, 1200);
+    }).catch(function () { msg.innerHTML = '<span class="ci__err">Could not attach. Add the customer from the cart instead.</span>'; logScan('CU', 0, 'N', mem.sfid, 'Attach failed'); });
+  }
+  function willCallPane() {
+    var list = mem.orders.filter(function (o) { return !o.done; });
+    var h = list.length ? list.map(function (o, i) {
+      return '<div class="ci__card"><div class="ci__head"><strong>Order ' + esc(o.num) + '</strong><span>$' + esc((+o.total).toFixed(2)) + '</span></div><div class="ci__meta">' + esc(o.items.replace(/; $/, '')) + '</div>' +
+        '<button type="button" class="ci__btn ci__all" data-collect="' + i + '">Mark collected</button></div>'; }).join('')
+      : '<div class="ci__card"><strong>Nothing waiting for pickup</strong><div class="ci__meta">No paid orders on this member\'s account are waiting at will call.</div></div>';
+    subHtml(h);
+  }
+  function doCollect(i) {
+    var list = mem.orders.filter(function (o) { return !o.done; }), o = list[i];
+    if (!o) { return; }
+    logScan('WC', 0, 'K', mem.sfid, o.id + ' Order ' + o.num + ' collected').then(function () { o.done = true; setStatus('Order ' + o.num + ' marked collected.'); drawMember('wc'); willCallPane(); })
+      .catch(function () { setStatus('Could not save on this device. Try again.'); });
+  }
+  function eventPane() {
+    var done = {};
+    mem.scans.forEach(function (x) { if (x.intent === 'Event check-in') { done[x.detail] = x.at; } });
+    subHtml('<div class="ci__card"><strong>Event check-in</strong><div class="ci__meta">Records attendance for ' + esc(mem.name) + '</div>' +
+      '<select class="ci__sel" data-evt>' + EVENTS.map(function (e) { return '<option value="' + esc(e) + '">' + esc(e) + (done[e] ? ' (already in at ' + esc(hhmm(done[e])) + ')' : '') + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="ci__btn ci__all" data-evtgo>Check in to event</button></div>');
+  }
+  function doEvent() {
+    var sel = out.querySelector('[data-evt]'), name = sel.value, rep = false;
+    mem.scans.forEach(function (x) { if (x.intent === 'Event check-in' && x.detail === name) { rep = true; } });
+    logScan('EV', 1, rep ? 'R' : 'K', mem.sfid, name).then(function () {
+      mem.scans.push({ intent: 'Event check-in', guests: 1, result: rep ? 'Repeat scan' : 'Recorded', detail: name, at: new Date().toISOString() });
+      setStatus(rep ? 'Already checked in to this event. Repeat scan recorded.' : 'Checked in to ' + name + '.'); eventPane();
+    }).catch(function () { setStatus('Could not save on this device. Try again.'); });
+  }
+  function statusPane() {
+    var rows = mem.scans.map(function (x) { return '<div class="ci__row"><span>' + esc(x.intent) + (x.detail ? ' - ' + esc(x.detail.slice(0, 40)) : '') + '</span><span>' + esc(hhmm(x.at)) + '</span></div>'; }).join('') || '<div class="ci__meta">No scans yet today.</div>';
+    subHtml('<div class="ci__card"><strong>' + esc(mem.name) + ': ' + esc(mem.level) + ' member</strong><div class="ci__meta">Member no. ' + esc(mem.number || 'not set') + '<br>Expires ' + esc(mem.expires || 'not set') + '<br>Admits up to ' + mem.admits + ' per visit, ' + usedToday() + ' admitted today</div><strong>Scans today</strong>' + rows + '</div>');
+    logScan('ST', 0, 'K', mem.sfid, 'Status viewed');
+  }
+  function pollMember() {
+    var n = 0, t = setInterval(function () {
+      n += 1; if (n > 12 || !mem) { clearInterval(t); return; }
+      fetchMember(memQ).then(function (m) {
+        if (!m || !mem) { return; }
+        var keepOrders = mem.orders; mem.scans = m.scans; mem.orders = m.orders.filter(function (o) { return !keepOrders.some(function (k) { return k.id === o.id && k.done; }); });
+      }).catch(function () {});
+    }, 5000);
+  }
+  function showMember(m, value) {
+    mem = m; memQ = value; memSess = [];
+    memBase = m.scans.filter(function (x) { return x.intent === 'Admission' && x.result !== 'Nothing found'; }).length;
+    books = []; drawMember(''); subHtml('<div class="ci__meta">Choose what the member is here for.</div>');
+  }
+  function onAct(a) {
+    drawMember(a);
+    if (a === 'adm') { admissionPane(); } else if (a === 'cart') { cartPane(); } else if (a === 'wc') { willCallPane(); }
+    else if (a === 'evt') { eventPane(); } else if (a === 'stat') { statusPane(); }
+  }
+
+  out.addEventListener('click', function (e) {
+    var act = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (act) { onAct(act.getAttribute('data-act')); return; }
+    if (e.target.closest && e.target.closest('[data-step]')) { var o = out.querySelector('[data-n]'), st = +e.target.closest('[data-step]').getAttribute('data-step'); o.textContent = Math.min(20, Math.max(1, +o.textContent + st)); stepRefresh(); return; }
+    if (e.target.closest && e.target.closest('[data-admit]')) { doAdmit(); return; }
+    if (e.target.closest && e.target.closest('[data-attach]')) { doAttach(); return; }
+    var col = e.target.closest ? e.target.closest('[data-collect]') : null;
+    if (col) { doCollect(+col.getAttribute('data-collect')); return; }
+    if (e.target.closest && e.target.closest('[data-evtgo]')) { doEvent(); return; }
+    var one = e.target.closest ? e.target.closest('[data-one]') : null;
+    if (one) { var ix = one.getAttribute('data-one').split(':'); var b = books[+ix[0]]; if (b) { saveBatch([b.people[+ix[1]]], b.ticket); } return; }
+    var all = e.target.closest ? e.target.closest('[data-all]') : null;
+    if (all) { var b2 = books[+all.getAttribute('data-all')]; if (b2) { saveBatch(b2.people, b2.ticket); } }
+  });
+  root.querySelector('[data-find]').addEventListener('click', function () { find(); });
+  root.querySelector('[data-today]').addEventListener('click', function () { dateEl.value = today(); });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+
+  function stopScan() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    video.hidden = true; scanBtn.textContent = 'Use camera';
+  }
+  function frame() {
+    if (!stream) { return; }
+    if (video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR === 'function') {
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      var ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var img = ctx.getImageData(0, 0, canvas.width, canvas.height), res = jsQR(img.data, img.width, img.height);
+      if (res && res.data) { stopScan(); setStatus('Scanned.'); find(res.data); return; }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  scanBtn.addEventListener('click', function () {
+    if (stream) { stopScan(); setStatus(''); return; }
+    if (typeof jsQR !== 'function') { setStatus('The QR reader could not load (no network?).'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus('The camera is not available on this device.'); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
+      stream = s; video.srcObject = s; video.hidden = false; video.play(); scanBtn.textContent = 'Stop camera';
+      setStatus('Point the camera at the pass QR code.'); raf = requestAnimationFrame(frame);
+    }).catch(function () { setStatus('The camera is unavailable or permission was denied.'); });
+  });
+  setTimeout(function () { try { q.focus(); } catch (x) {} }, 0);
+})();
+</script>

@@ -1,0 +1,490 @@
+{%# Public-sector demo view. The Contact columns below are the whole story here: %}
+{%# a projection of the citizen's billing data, not a child-object sync. %}
+{%- comment -%}
+  Citizen Search (identifier: citizen-search) -- public sector demo.
+
+  A Customer Service agent enters (or scans) a Bill Customer Number and gets the
+  citizen's itemised outstanding bills back, then attaches them to the cart and
+  can take payment on any single bill. This is the "enter the Bill Customer
+  Number to perform an inquiry" half of the demo ask; the "linked to the
+  customer's profile" half is the same data surfacing once a contact is attached.
+
+  WHERE THE DATA COMES FROM. Everything is read off the CONTACT record.
+
+    - Bill_Customer_Number__c  the search key
+    - Property_Tax_Balance__c / Electric_Bill_Balance__c /
+      Water_Bill_Balance__c / Parking_Fines_Balance__c  category totals
+    - Bills_JSON__c  the itemised bills, so each one keeps its own due date and
+      reference and two parking tickets stay two rows
+
+  Citizen_Bill__c is still the system of record in Salesforce, and the storefront
+  queries it directly. These Contact columns are a read model maintained by
+  a maintenance script that projects the data onto the Contact (see the README).
+
+  WHY A PROJECTION RATHER THAN THE CHILD OBJECT. A custom object never gets an
+  object store on a POS device at 21.7.0.1. The device does sync it, holding an
+  advanced syncCursors.citizen_bill__c, but dbSchema has no entry for the object,
+  so its records arrive and are discarded. Custom fields on a standard object do
+  reach the device. The underlying platform behavior was documented in a
+  support case with StoreConnect (custom objects do not get a POS object
+  store; standard-object custom fields do).
+
+  TWO LEVELS OF DETAIL, because they reach the device independently. The four
+  balance columns were already synced before Bills_JSON__c existed, so
+  readBilling() falls back to category totals when the JSON column has not
+  arrived yet, and every row stays payable either way. A new column needs a full
+  Clear & Resync on the register; a delta sync will not add it.
+
+  Nothing is integrated. These stand in for a Water Utility Billing / Property
+  Tax feed; in production MuleSoft or a partner layer would populate the same
+  records and this view would not change at all.
+
+  Read straight out of the register's own IndexedDB, the same way the member
+  lookup view does its phone lookup, rather than via current_customer.data.*
+  which has a long history of returning empty for standard-object custom fields.
+  Working offline is a side benefit: no server round-trip.
+
+  Matching on the account number is exact after stripping non-digits, unlike the
+  phone lookup's suffix match: an account number is entered in full, and a
+  partial match on a billing account is the kind of thing that should fail
+  loudly rather than quietly return the wrong citizen's balance.
+{%- endcomment -%}
+<div id="ncb" class="ncb">
+  <div class="ncb__head">
+    <h2 class="ncb__title">Citizen Search</h2>
+    <p class="ncb__subtitle">Enter or scan the Bill Customer Number</p>
+  </div>
+
+  <div class="ncb__body">
+    <div class="ncb__entry">
+      <input class="ncb__input" type="text" inputmode="numeric" placeholder="Bill Customer Number"
+             data-bill-input autocomplete="off">
+      <div class="ncb__keypad" data-keypad>
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" class="ncb__key--alt" data-clear>Clear</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-backspace>&larr;</button>
+      </div>
+      <button type="button" class="ncb__find" data-find disabled>Look up account</button>
+    </div>
+
+    <div class="ncb__results" data-results>
+      <p class="ncb__hint">Enter a Bill Customer Number, then select Look up account.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  section:has(.ncb) { width: min(940px, 94vw);
+    left: calc(50% - min(470px, 47vw)); right: auto; }
+
+  .ncb { height: 88vh; box-sizing: border-box; display: flex; flex-direction: column;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #0f172a; background: #f6f7fa; }
+
+  .ncb__head { padding: 16px 22px; border-bottom: 1px solid #dbe0ea; background: #fff; }
+  .ncb__title { margin: 0; font-size: 22px; font-weight: 700; }
+  .ncb__subtitle { margin: 2px 0 0; font-size: 13px; color: #5b6478; }
+
+  .ncb__body { flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: 240px 1fr; gap: 20px; padding: 20px 22px; }
+
+  .ncb__entry { display: flex; flex-direction: column; gap: 10px; }
+  .ncb__input { font-size: 20px; font-weight: 700; letter-spacing: .04em; text-align: center;
+    padding: 12px; border: 2px solid #dbe0ea; border-radius: 10px; background: #fff;
+    color: #0f172a; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  .ncb__keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ncb__keypad button { font-size: 18px; font-weight: 700; padding: 14px 0;
+    border: 1px solid #cbd3e1; border-radius: 8px; background: #fff; color: #0f172a; cursor: pointer; }
+  .ncb__keypad button:active { background: #eef2fb; }
+  .ncb__key--alt { font-size: 13px !important; color: #b23b3b; }
+
+  .ncb__find { margin-top: 4px; padding: 12px; border-radius: 9px; border: none;
+    background: #1d4ed8; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .ncb__find:disabled { opacity: .45; cursor: not-allowed; }
+  .ncb__find:not(:disabled):hover { background: #1740ad; }
+
+  .ncb__results { background: #fff; border: 1px solid #dbe0ea; border-radius: 12px; padding: 18px; }
+  .ncb__hint { color: #8a8fa0; font-size: 14px; margin: 0; }
+
+  .ncb__match { display: flex; flex-direction: column; gap: 10px; }
+  .ncb__match-name { font-size: 20px; font-weight: 700; }
+  .ncb__acct { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px; color: #5b6478; }
+  .ncb__balance-wrap { border-top: 1px solid #eceff5; border-bottom: 1px solid #eceff5;
+    padding: 12px 0; margin: 2px 0; }
+  .ncb__balance-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+    color: #5b6478; }
+  .ncb__balance { font-size: 30px; font-weight: 700; line-height: 1.15; }
+  .ncb__balance--owing { color: #b23b3b; }
+  .ncb__balance--clear { color: #1a7f37; }
+  .ncb__source { font-size: 11px; color: #8a8fa0; margin-top: 4px; }
+  .ncb__attach { padding: 12px; border-radius: 9px; border: none; background: #1d4ed8;
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .ncb__attach:hover { background: #1740ad; }
+  .ncb__attached { color: #1a7f37; font-weight: 700; font-size: 15px; }
+  .ncb__missing { color: #8a6d00; font-size: 12.5px; background: #fff8e1;
+    border-radius: 8px; padding: 8px 10px; }
+
+  .ncb__bills { display: flex; flex-direction: column; gap: 7px; margin: 2px 0 4px; }
+  .ncb__bill { display: grid; grid-template-columns: 1fr auto auto; gap: 10px;
+    align-items: center; border: 1px solid #e4e8f0; border-radius: 9px;
+    padding: 9px 11px; background: #fbfcfe; }
+  .ncb__bill-type { font-size: 14px; font-weight: 700; }
+  .ncb__bill-meta { font-size: 11.5px; color: #5b6478;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ncb__bill-fund { font-size: 11px; color: #1d4ed8; margin-top: 2px; }
+  .ncb__bill-amt { font-size: 16px; font-weight: 700; text-align: right; }
+  .ncb__overdue { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #fdecec; color: #a12b2b; font-size: 10px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase; font-family: inherit; }
+  .ncb__pay { padding: 8px 13px; border-radius: 8px; border: none; background: #1a7f37;
+    color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .ncb__pay:hover { background: #14682c; }
+  .ncb__done { color: #1a7f37; font-weight: 700; font-size: 15px; }
+  .ncb__back { background: none; border: none; color: #1d4ed8; font-size: 13px;
+    font-weight: 700; cursor: pointer; padding: 0; margin-top: 10px; text-align: left; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ncb');
+  if (!root) return;
+  var input = root.querySelector('[data-bill-input]');
+  var findBtn = root.querySelector('[data-find]');
+  var resultsEl = root.querySelector('[data-results]');
+  var digits = '';
+
+  // Bill type -> the product that collects it, and the Contact column holding
+  // its category total. Each product carries its own Revenue_Fund__c, which is
+  // how money for a transit ticket or a dog licence is reallocated to a
+  // different authority.
+  // `fund` is display only and mirrors Product2.Revenue_Fund__c, which is what a
+  // report actually groups by. It is shown per row because the four bill types
+  // are not four flavours of the same debt -- each is collected on behalf of a
+  // different authority, and the agent should be able to see that at the moment
+  // they look the citizen up, not only when they take the payment.
+  var CATEGORY = {
+    'Property Tax':   { code: 'city-fee-tax-payment',      fund: 'City General Fund',
+                        field: 'property_tax_balance__c' },
+    'Electric Bill':  { code: 'city-fee-electric-payment', fund: 'City Power & Light',
+                        field: 'electric_bill_balance__c' },
+    'Water Bill':     { code: 'city-fee-water-payment',    fund: 'City Water Authority',
+                        field: 'water_bill_balance__c' },
+    'Parking Ticket': { code: 'city-fee-parking-payment',  fund: 'City General Fund',
+                        field: 'parking_fines_balance__c' }
+  };
+  var ORDER = ['Property Tax', 'Electric Bill', 'Water Bill', 'Parking Ticket'];
+
+  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+  function renderInput() {
+    input.value = digits;
+    findBtn.disabled = digits.length < 4;
+  }
+
+  root.querySelector('[data-keypad]').addEventListener('click', function (e) {
+    var key = e.target.closest('[data-key]');
+    if (key) { digits += key.getAttribute('data-key'); renderInput(); return; }
+    if (e.target.closest('[data-clear]')) { digits = ''; renderInput(); return; }
+    if (e.target.closest('[data-backspace]')) { digits = digits.slice(0, -1); renderInput(); return; }
+  });
+
+  // Typing and keyboard-wedge scanners both land here; a scanner sends its own
+  // Enter terminator, which submits.
+  input.addEventListener('input', function () {
+    digits = input.value.replace(/\D/g, '');
+    renderInput();
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !findBtn.disabled) { e.preventDefault(); findBtn.click(); }
+  });
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('storeconnect');
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  // The CDM is written with a lowercase field API name, so the device key
+  // should be lowercase -- but that's inferred rather than documented, so match
+  // the record's own keys case-insensitively instead of guessing at variants.
+  // (An earlier version built candidate strings by upper-casing the first
+  // character, which produces Bill_customer_number__c and therefore silently
+  // failed to find a real Bill_Customer_Number__c key.)
+  function readField(rec, base) {
+    var want = base.toLowerCase();
+    var keys = Object.keys(rec);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) {
+        var v = rec[keys[i]];
+        if (v !== undefined && v !== null) return v;
+      }
+    }
+    return null;
+  }
+
+  function digitsOnly(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+
+  function findByBillNumber(query) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = db.transaction('contact', 'readonly').objectStore('contact').getAll();
+        req.onsuccess = function () {
+          db.close();
+          resolve(req.result.filter(function (c) {
+            var bill = digitsOnly(readField(c, 'bill_customer_number__c'));
+            return bill && bill === query;
+          }));
+        };
+        req.onerror = function () { db.close(); reject(req.error); };
+      });
+    });
+  }
+
+  // Does the record actually carry this column? A citizen who owes nothing and
+  // a column that has not reached the device both read as null, and saying "no
+  // bills" when the truth is "not synced" would be a lie in the middle of a
+  // demo about billing data. Key presence is what separates the two.
+  function hasField(rec, base) {
+    var want = base.toLowerCase();
+    var keys = Object.keys(rec);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) return true;
+    }
+    return false;
+  }
+
+  // One citizen's billing, read off the CONTACT record.
+  //
+  // Two levels of detail, because they reach the device independently:
+  //   itemized  bills_json__c parsed, so every bill keeps its own due date and
+  //             reference and two parking tickets stay two rows
+  //   category  the four balance columns only, which were already on the device
+  //             before bills_json__c existed
+  //
+  // Either way every row is payable, so the tile works before and after the
+  // resync that brings bills_json__c down.
+  function readBilling(rec) {
+    var out = { haveCategories: false, haveJson: false, itemized: false,
+                malformed: false, rows: [], byType: {}, total: 0 };
+
+    ORDER.forEach(function (t) {
+      var f = CATEGORY[t].field;
+      if (!hasField(rec, f)) return;
+      out.haveCategories = true;
+      var amt = Number(readField(rec, f) || 0);
+      out.byType[t] = { total: amt, count: amt > 0 ? 1 : 0, overdue: false };
+    });
+
+    out.haveJson = hasField(rec, 'bills_json__c');
+    var raw = out.haveJson ? readField(rec, 'bills_json__c') : null;
+    if (raw) {
+      var parsed;
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = undefined; }
+      if (!Array.isArray(parsed)) {
+        out.malformed = true;
+      } else {
+        out.itemized = true;
+        out.byType = {};
+        parsed.forEach(function (b) {
+          var row = {
+            type: String(b.type || ''),
+            amount: Number(b.amount || 0),
+            due: b.due || null,
+            ref: b.ref || null
+          };
+          row.overdue = !!(row.due && String(row.due).slice(0, 10) < today());
+          out.rows.push(row);
+          var g = out.byType[row.type] ||
+                  (out.byType[row.type] = { total: 0, count: 0, overdue: false });
+          g.total += row.amount;
+          g.count += 1;
+          if (row.overdue) g.overdue = true;
+        });
+      }
+    }
+
+    // Without itemization, each non-zero category becomes one payable row.
+    if (!out.itemized) {
+      out.rows = [];
+      ORDER.forEach(function (t) {
+        var g = out.byType[t];
+        if (g && g.total > 0) {
+          out.rows.push({ type: t, amount: g.total, due: null, ref: null, overdue: false });
+        }
+      });
+    }
+
+    Object.keys(out.byType).forEach(function (k) { out.total += out.byType[k].total; });
+    return out;
+  }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+           '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function fmtDue(due) {
+    if (!due) return '';
+    // Parse as plain Y-M-D so a date-only value is not shifted by the timezone.
+    var p = String(due).slice(0, 10).split('-');
+    if (p.length !== 3) return String(due);
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  // Adding a variable-priced product opens the PLATFORM's own amount-capture
+  // modal on top of this one, and modal:close closes the TOPMOST modal -- so
+  // never auto-close after a cart:add_product. An earlier tile fired
+  // modal:close on a ~900ms timer and dismissed the amount prompt a second
+  // after it appeared, which read as the window reverting on its own.
+  function payRow(row) {
+    var cat = CATEGORY[row.type];
+    if (!cat) {
+      resultsEl.innerHTML = '<div class="ncb__missing">No payment product configured for ' +
+        'bill type "' + row.type + '".</div>';
+      return;
+    }
+
+    scAction('cart:add_product', {
+      product_code: cat.code,
+      quantity: 1,
+      unit_price: row.amount,
+      name: row.type + (row.ref ? ' - ' + row.ref : '')
+    });
+
+    resultsEl.innerHTML =
+      '<div class="ncb__done">' + money.format(row.amount) + ' &mdash; ' + row.type +
+        (row.ref ? ' (' + row.ref + ')' : '') + ' added to the cart.</div>' +
+      '<p class="ncb__source">Take it at checkout like any other line. This demo does not ' +
+        'write the bill back to Paid &mdash; that would be the integration\'s job.</p>' +
+      '<button type="button" class="ncb__back" data-close>Close</button>';
+
+    resultsEl.querySelector('[data-close]').addEventListener('click', function () {
+      try { if (typeof scAction === 'function') scAction('modal:close'); } catch (e) {}
+    });
+  }
+
+  function rowsHtml(state) {
+    if (!state.haveCategories && !state.haveJson) {
+      return '<div class="ncb__missing">Billing detail is not on this device yet &mdash; ' +
+             'run a full Clear &amp; Resync on the register.</div>';
+    }
+    if (state.malformed) {
+      return '<div class="ncb__missing">Bill detail on this device could not be read.</div>';
+    }
+    if (!state.rows.length) {
+      return '<div class="ncb__source">No open bills on this account.</div>';
+    }
+    return '<div class="ncb__bills">' + state.rows.map(function (r, i) {
+      var meta = state.itemized
+        ? ((r.ref || '') + (r.due ? ' &middot; due ' + fmtDue(r.due) : ''))
+        : 'Category total';
+      return '<div class="ncb__bill">' +
+          '<div>' +
+            '<div class="ncb__bill-type">' + r.type +
+              (r.overdue ? '<span class="ncb__overdue">Overdue</span>' : '') + '</div>' +
+            '<div class="ncb__bill-meta">' + meta + '</div>' +
+            (CATEGORY[r.type]
+              ? '<div class="ncb__bill-fund">Collected for ' +
+                  CATEGORY[r.type].fund + '</div>'
+              : '') +
+          '</div>' +
+          '<div class="ncb__bill-amt">' + money.format(r.amount) + '</div>' +
+          '<button type="button" class="ncb__pay" data-pay="' + i + '">Pay</button>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderMatch(c) {
+    var name = ((c.firstname || '') + ' ' + (c.lastname || '')).trim();
+    var billNo = readField(c, 'bill_customer_number__c');
+    var state = readBilling(c);
+    var known = state.haveCategories || state.itemized;
+
+    resultsEl.innerHTML =
+      '<div class="ncb__match">' +
+        '<div class="ncb__match-name">' + name + '</div>' +
+        '<div class="ncb__acct">Account ' + (billNo || '&mdash;') + '</div>' +
+        '<div class="ncb__balance-wrap">' +
+          '<div class="ncb__balance-label">Outstanding balance</div>' +
+          (known
+            ? '<div class="ncb__balance ' +
+                (state.total > 0 ? 'ncb__balance--owing' : 'ncb__balance--clear') + '">' +
+                money.format(state.total) + '</div>' +
+              (state.total > 0 ? '' : '<div class="ncb__source">Account is paid up.</div>')
+            : '') +
+          rowsHtml(state) +
+          '<div class="ncb__source">Sample data standing in for the city billing system.' +
+            (known && !state.itemized
+              ? ' Category totals only until the register is resynced.' : '') +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="ncb__attach" data-attach>Attach to cart</button>' +
+      '</div>';
+
+    resultsEl.querySelectorAll('[data-pay]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        payRow(state.rows[Number(btn.getAttribute('data-pay'))]);
+      });
+    });
+
+    resultsEl.querySelector('[data-attach]').addEventListener('click', function () {
+      scAction('cart:add_contact', { contact_sc_id: c.s_c__sc_id__c });
+      resultsEl.innerHTML = '<div class="ncb__attached">' + name + ' attached to the cart.</div>';
+      setTimeout(function () {
+        try { if (typeof scAction === 'function') scAction('modal:close'); } catch (err) {}
+      }, 700);
+    });
+  }
+
+  function renderList(matches) {
+    resultsEl.innerHTML =
+      '<p class="ncb__hint">' + matches.length + ' accounts share that number &mdash; select one:</p>' +
+      matches.map(function (c, i) {
+        return '<button type="button" class="ncb__attach" style="margin-top:8px" data-pick="' + i + '">' +
+          ((c.firstname || '') + ' ' + (c.lastname || '')).trim() + '</button>';
+      }).join('');
+    resultsEl.querySelectorAll('[data-pick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        renderMatch(matches[Number(b.getAttribute('data-pick'))]);
+      });
+    });
+  }
+
+  findBtn.addEventListener('click', function () {
+    resultsEl.innerHTML = '<p class="ncb__hint">Searching&hellip;</p>';
+    findByBillNumber(digits).then(function (matches) {
+      if (!matches.length) {
+        resultsEl.innerHTML = '<p class="ncb__hint">No account found for ' + digits + '.</p>';
+      } else if (matches.length === 1) {
+        renderMatch(matches[0]);
+      } else {
+        renderList(matches);
+      }
+    }).catch(function () {
+      resultsEl.innerHTML = '<p class="ncb__hint">Lookup failed &mdash; try again.</p>';
+    });
+  });
+
+  renderInput();
+
+  // Autofocus so a scanner can type straight in. The delay re-claims focus from
+  // the modal's own open animation.
+  input.focus();
+  setTimeout(function () { input.focus(); }, 150);
+})();
+</script>

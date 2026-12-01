@@ -1,0 +1,112 @@
+<meta name="robots" content="noindex,nofollow">
+{%- comment -%}
+Booking check-in finder relay (demo). Page path: /find-booking. Read-only. Called by the POS view booking-checkin (relay-page
+pattern: the register cannot query Bookings or Attendees locally, so it asks this page).
+Params: q = pass code (36-char Booking UUID) OR an exact email address OR a phone number (digits only are compared, any
+punctuation ok); date = YYYY-MM-DD (optional; when given only bookings on that visit date are returned).
+Never a free-text search: an email must match exactly, a phone needs at least 7 digits, a code must be a full UUID.
+Returns at most 10 bookings. Per booking: ticket name, visit date and time, status, booking-holder first name + last initial, and
+per attendee first name + last initial and checked-in state. No email, phone, address or order number is returned.
+Matches: the booking holder's Contact (email or phone), or an Attendee row (email or phone), or the Booking code.
+Only timed-ticket bookings count (product code starts 'visit-' and has a booking duration).
+{%- endcomment -%}
+{%- assign q = current_request.params.q | strip -%}
+{%- assign want_date = current_request.params.date | strip -%}
+{%- assign mode = 'none' -%}
+{%- if q contains '@' -%}
+  {%- if q.size > 5 -%}{%- assign mode = 'email' -%}{%- endif -%}
+{%- elsif q.size == 36 and q contains '-' -%}
+  {%- assign mode = 'code' -%}
+{%- elsif q.size > 0 -%}
+  {%- assign dg = q | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' | replace: '.', '' | replace: '+', '' -%}
+  {%- assign dg_num = dg | plus: 0 -%}
+  {%- if dg.size >= 7 and dg.size <= 15 and dg_num > 0 -%}
+    {%- assign mode = 'phone' -%}
+    {%- assign dgsz = dg.size | minus: 10 -%}
+    {%- if dg.size > 10 -%}{%- assign dg = dg | slice: dgsz, 10 -%}{%- endif -%}
+    {%- assign pat = '%' -%}
+    {%- assign pn = dg.size | minus: 1 -%}
+    {%- for i in (0..pn) -%}{%- assign c = dg | slice: i, 1 -%}{%- assign pat = pat | append: c | append: '%' -%}{%- endfor -%}
+  {%- endif -%}
+{%- endif -%}
+{%- assign bids = '' -%}
+{%- assign out = '' -%}
+{%- assign n = 0 -%}
+{%- comment -%} 1. candidate booking sfids {%- endcomment -%}
+{%- if mode == 'code' -%}
+  {%- query 's_c__booking__c' as bks, s_c__sc_id__c: q -%}
+  {%- for b in bks -%}{%- assign bids = bids | append: b.sfid | append: ',' -%}{%- endfor -%}
+{%- elsif mode == 'email' -%}
+  {%- query 'contact' as cs, email: q -%}
+  {%- for c in cs -%}
+    {%- query 's_c__booking__c' as bks, s_c__contact_id__c: c.sfid -%}
+    {%- for b in bks -%}{%- assign bids = bids | append: b.sfid | append: ',' -%}{%- endfor -%}
+  {%- endfor -%}
+  {%- query 's_c__attendee__c' as ats, s_c__email__c: q -%}
+  {%- for a in ats -%}{%- assign bids = bids | append: a.s_c__booking_id__c | append: ',' -%}{%- endfor -%}
+{%- elsif mode == 'phone' -%}
+  {%- query 'contact' as cs, phone: pat -%}
+  {%- for c in cs -%}
+    {%- assign cp = c.phone | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' | replace: '.', '' | replace: '+', '' -%}
+    {%- assign cpz = cp.size | minus: 10 -%}
+    {%- if cp.size > 10 -%}{%- assign cp = cp | slice: cpz, 10 -%}{%- endif -%}
+    {%- if cp == dg -%}
+      {%- query 's_c__booking__c' as bks, s_c__contact_id__c: c.sfid -%}
+      {%- for b in bks -%}{%- assign bids = bids | append: b.sfid | append: ',' -%}{%- endfor -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- query 's_c__attendee__c' as ats, s_c__phone__c: pat -%}
+  {%- for a in ats -%}
+    {%- assign cp = a.s_c__phone__c | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' | replace: '.', '' | replace: '+', '' -%}
+    {%- assign cpz = cp.size | minus: 10 -%}
+    {%- if cp.size > 10 -%}{%- assign cp = cp | slice: cpz, 10 -%}{%- endif -%}
+    {%- if cp == dg -%}{%- assign bids = bids | append: a.s_c__booking_id__c | append: ',' -%}{%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- comment -%} 2. render each distinct booking {%- endcomment -%}
+{%- assign seen = ',' -%}
+{%- assign list = bids | split: ',' -%}
+{%- for bid in list -%}
+  {%- assign key = ',' | append: bid | append: ',' -%}
+  {%- if seen contains key -%}{%- assign dup = true -%}{%- else -%}{%- assign dup = false -%}{%- endif -%}
+  {%- if bid != blank and n < 10 and dup == false -%}
+    {%- assign seen = seen | append: bid | append: ',' -%}
+    {%- query 's_c__booking__c' as bks, sfid: bid -%}
+    {%- for b in bks -%}
+      {%- assign ok = false -%}
+      {%- query 'orderitem' as ois, sfid: b.s_c__order_item_id__c -%}
+      {%- for oi in ois -%}
+        {%- query 'product2' as prods, sfid: oi.product2id -%}
+        {%- for p in prods -%}
+          {%- assign pcode = p.productcode | slice: 0, 5 -%}
+          {%- if pcode == 'visit-' and p.s_c__booking_duration__c != blank -%}{%- assign ok = true -%}{%- assign ptype = p.name -%}{%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
+      {%- assign when = '' -%}
+      {%- assign wdate = '' -%}
+      {%- if b.s_c__bookable_event_id__c != blank -%}
+        {%- query 's_c__bookable_event__c' as evs, sfid: b.s_c__bookable_event_id__c -%}
+        {%- for ev in evs -%}{%- assign wdate = ev.s_c__start_date__c | append: '' -%}{%- assign when = wdate | append: ' ' | append: ev.s_c__start_time__c -%}{%- endfor -%}
+      {%- endif -%}
+      {%- if want_date != blank and mode != 'code' -%}{%- assign wd = wdate | slice: 0, 10 -%}{%- if wd != want_date -%}{%- assign ok = false -%}{%- endif -%}{%- endif -%}
+      {%- if ok and mode != 'code' and b.s_c__status__c == 'cancelled' -%}{%- assign ok = false -%}{%- endif -%}
+      {%- if ok -%}
+        {%- assign n = n | plus: 1 -%}
+        {%- assign who = '' -%}
+        {%- query 'contact' as hc, sfid: b.s_c__contact_id__c -%}
+        {%- for h in hc -%}{%- assign ini = h.lastname | slice: 0, 1 -%}{%- assign who = h.firstname | append: ' ' | append: ini | append: '.' -%}{%- endfor -%}
+        {%- query 's_c__attendee__c' as ats, s_c__booking_id__c: b.sfid -%}
+        {%- capture one -%}
+<div data-b data-code="{{ b.s_c__sc_id__c | escape_once }}" data-ticket="{{ ptype | escape_once }}" data-when="{{ when | escape_once }}" data-status="{{ b.s_c__status__c | escape_once }}" data-who="{{ who | escape_once }}">
+{%- for a in ats -%}
+{%- assign ini = a.s_c__last_name__c | slice: 0, 1 -%}
+<span data-a data-id="{{ a.s_c__sc_id__c | escape_once }}" data-n="{{ a.s_c__first_name__c | escape_once }} {{ ini | escape_once }}." data-in="{% if a.s_c__attended__c %}1{% else %}0{% endif %}"></span>
+{%- endfor -%}
+</div>
+        {%- endcapture -%}
+        {%- assign out = out | append: one -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endfor -%}
+<div id="booking-result" data-mode="{{ mode }}" data-count="{{ n }}">{{ out }}</div>

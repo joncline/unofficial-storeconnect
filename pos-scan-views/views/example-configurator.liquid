@@ -1,0 +1,534 @@
+<div id="dlab" class="dlab">
+  <div class="dlab__head">
+    <div class="dlab__head-info">
+      <h2 class="dlab__title">Diamond Lab</h2>
+      <p class="dlab__subtitle">Tap a stage above or pick a choice to advance</p>
+    </div>
+    <div class="dlab__price">
+      <span class="dlab__price-label">Est.</span>
+      <span class="dlab__price-value" data-price>$1,500</span>
+    </div>
+  </div>
+
+  <div class="dlab__karat">
+    <div class="dlab__karat-head">
+      <label class="dlab__karat-label" for="dlab-karat">Carat Weight</label>
+      <span class="dlab__karat-value" data-karat-value>1.00 ct</span>
+    </div>
+    <input id="dlab-karat" type="range" min="0.25" max="5" step="0.25" value="1" class="dlab__karat-slider" data-karat>
+    <div class="dlab__karat-ticks">
+      <span>0.25</span>
+      <span>1</span>
+      <span>2</span>
+      <span>3</span>
+      <span>4</span>
+      <span>5</span>
+    </div>
+  </div>
+
+  <div class="dlab__tabs" data-tabs></div>
+
+  <div class="dlab__stage">
+    <h3 class="dlab__stage-title" data-stage-title>Choose Shape</h3>
+    <div class="dlab__choices" data-choices></div>
+  </div>
+
+  <div class="dlab__foot">
+    <div class="dlab__progress" data-progress-label>0 of 4 selected</div>
+    <button class="dlab__btn dlab__btn--ghost" data-prev>← Previous</button>
+    <button class="dlab__btn dlab__btn--ghost" data-next>Next →</button>
+    <button class="dlab__btn dlab__btn--primary" data-submit disabled>Add to Cart</button>
+  </div>
+</div>
+
+<style>
+  .dlab {
+    height: 95vh;
+    width: 95vw;
+    max-width: 1500px;
+    display: flex;
+    flex-direction: column;
+    background: #f6f7fa;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #0f172a;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .dlab__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .dlab__title { margin: 0; font-size: 1.4rem; font-weight: 700; color: #0f172a; }
+  .dlab__subtitle { margin: 2px 0 0; color: #6b7280; font-size: 0.82rem; }
+  .dlab__price { font-variant-numeric: tabular-nums; text-align: right; }
+  .dlab__price-label {
+    font-size: 0.7rem; color: #6b7280;
+    text-transform: uppercase; letter-spacing: 0.08em; margin-right: 6px;
+  }
+  .dlab__price-value { font-size: 1.7rem; font-weight: 700; color: #0f172a; }
+
+  .dlab__karat {
+    padding: 12px 24px 8px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .dlab__karat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .dlab__karat-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    font-weight: 600;
+  }
+  .dlab__karat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2563eb;
+    font-variant-numeric: tabular-nums;
+  }
+  .dlab__karat-slider {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 28px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .dlab__karat-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    background: linear-gradient(to right, #dbeafe 0%, #2563eb 100%);
+    border-radius: 999px;
+  }
+  .dlab__karat-slider::-moz-range-track {
+    height: 6px;
+    background: linear-gradient(to right, #dbeafe 0%, #2563eb 100%);
+    border-radius: 999px;
+  }
+  .dlab__karat-slider::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #2563eb;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  .dlab__karat-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #2563eb;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    cursor: pointer;
+  }
+  .dlab__karat-slider:active::-webkit-slider-thumb { transform: scale(1.1); }
+  .dlab__karat-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    font-size: 0.7rem;
+    color: #9ca3af;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dlab__tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px 24px 0;
+    flex-shrink: 0;
+  }
+  .dlab__tab {
+    appearance: none;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .dlab__tab:hover { border-color: #9ca3af; background: #fafafa; }
+  .dlab__tab--current {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+    background: #fff;
+  }
+  .dlab__tab--done { border-color: #93c5fd; background: #fff; }
+  .dlab__tab-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    font-weight: 600;
+  }
+  .dlab__tab-value { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+  .dlab__tab--done .dlab__tab-value { color: #1d4ed8; }
+  .dlab__tab-value--empty { color: #cbd5e1; font-weight: 500; }
+
+  .dlab__stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 24px 4px;
+    min-height: 0;
+  }
+  .dlab__stage-title {
+    margin: 4px 0 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    flex-shrink: 0;
+  }
+
+  .dlab__choices {
+    flex: 1;
+    display: grid;
+    gap: 12px;
+    min-height: 0;
+  }
+  .dlab__choice {
+    appearance: none;
+    border: 2px solid #e5e7eb;
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all .15s ease;
+    font-family: inherit;
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+  }
+  .dlab__choice:hover {
+    border-color: #9ca3af;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+  }
+  .dlab__choice--selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15), 0 4px 14px rgba(37,99,235,0.10);
+  }
+  .dlab__choice-icon {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    width: 100%;
+    color: #475569;
+  }
+  .dlab__choice--selected .dlab__choice-icon { color: #1d4ed8; }
+  .dlab__choice-icon svg {
+    max-width: 60%;
+    max-height: 100%;
+    display: block;
+  }
+  .dlab__color-swatch {
+    width: 64%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid rgba(15,23,42,0.08);
+    box-shadow: inset 0 -3px 8px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .dlab__choice-label {
+    font-size: clamp(1.1rem, 2.4vw, 1.7rem);
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .dlab__choice-meta {
+    font-size: clamp(0.7rem, 0.9vw, 0.85rem);
+    color: #6b7280;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .dlab__foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .dlab__progress { flex: 1; color: #6b7280; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .dlab__btn {
+    appearance: none;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s ease;
+  }
+  .dlab__btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .dlab__btn--ghost {
+    background: #fff;
+    color: #475569;
+    border: 1px solid #d1d5db;
+  }
+  .dlab__btn--ghost:hover:not(:disabled) { background: #f9fafb; border-color: #9ca3af; }
+  .dlab__btn--primary {
+    background: #2563eb;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(37,99,235,0.3);
+    padding: 12px 22px;
+  }
+  .dlab__btn--primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+  }
+</style>
+
+<script>
+(function () {
+  const PRODUCT_ID = '01tQE000008orPVYAY';
+  const PRODUCT_NAME = 'Configured Diamond';
+  const BASE_PRICE = 1500;
+
+  const SHAPE_SVG = {
+    Cushion:  '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="11" fill="currentColor"/></svg>',
+    Round:    '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="currentColor"/></svg>',
+    Emerald:  '<svg viewBox="0 0 48 48"><polygon points="14,6 34,6 42,14 42,34 34,42 14,42 6,34 6,14" fill="currentColor"/></svg>',
+    Oval:     '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="14" ry="20" fill="currentColor"/></svg>',
+    Heart:    '<svg viewBox="0 0 48 48"><path d="M24 42 C10 30 4 19 13 12 C18 8 22 12 24 16 C26 12 30 8 35 12 C44 19 38 30 24 42 Z" fill="currentColor"/></svg>',
+    Marquise: '<svg viewBox="0 0 48 48"><path d="M24 4 Q42 24 24 44 Q6 24 24 4 Z" fill="currentColor"/></svg>',
+    Pear:     '<svg viewBox="0 0 48 48"><path d="M24 6 C34 18 36 32 24 42 C12 32 14 18 24 6 Z" fill="currentColor"/></svg>',
+    Princess: '<svg viewBox="0 0 48 48"><rect x="7" y="7" width="34" height="34" fill="currentColor"/></svg>',
+    Radiant:  '<svg viewBox="0 0 48 48"><polygon points="14,6 34,6 42,14 42,34 34,42 14,42 6,34 6,14" fill="currentColor" opacity="0.85"/><polygon points="18,12 30,12 36,18 36,30 30,36 18,36 12,30 12,18" fill="currentColor"/></svg>',
+  };
+
+  const COLOR_HEX = { D: '#ffffff', E: '#fdfdf7', F: '#fbfaee', G: '#f7f3dc', H: '#f3edc6', I: '#eee5a8', J: '#e9dc8a' };
+
+  const STAGES = [
+    {
+      key: 'shape', label: 'Shape', title: 'Choose Shape',
+      choices: [
+        { value: 'Cushion',  mult: 1.0 },
+        { value: 'Round',    mult: 1.5 },
+        { value: 'Emerald',  mult: 1.2 },
+        { value: 'Oval',     mult: 1.1 },
+        { value: 'Heart',    mult: 1.15 },
+        { value: 'Marquise', mult: 1.1 },
+        { value: 'Pear',     mult: 1.1 },
+        { value: 'Princess', mult: 1.25 },
+        { value: 'Radiant',  mult: 1.2 },
+      ],
+      icon: v => SHAPE_SVG[v] || '',
+    },
+    {
+      key: 'color', label: 'Color', title: 'Choose Color',
+      choices: [
+        { value: 'D', mult: 2.0, meta: 'Colorless' },
+        { value: 'E', mult: 1.8, meta: 'Colorless' },
+        { value: 'F', mult: 1.6, meta: 'Colorless' },
+        { value: 'G', mult: 1.4, meta: 'Near colorless' },
+        { value: 'H', mult: 1.2, meta: 'Near colorless' },
+        { value: 'I', mult: 1.1, meta: 'Near colorless' },
+        { value: 'J', mult: 1.0, meta: 'Faint warm' },
+      ],
+      icon: v => `<span class="dlab__color-swatch" style="background:${COLOR_HEX[v]};"></span>`,
+    },
+    {
+      key: 'clarity', label: 'Clarity', title: 'Choose Clarity',
+      choices: [
+        { value: 'FL',   mult: 2.5, meta: 'Flawless' },
+        { value: 'IF',   mult: 2.2, meta: 'Int. Flawless' },
+        { value: 'VVS1', mult: 2.0, meta: 'Very, very slight' },
+        { value: 'VVS2', mult: 1.8, meta: 'Very, very slight' },
+        { value: 'VS1',  mult: 1.5, meta: 'Very slight' },
+        { value: 'VS2',  mult: 1.3, meta: 'Very slight' },
+        { value: 'SI1',  mult: 1.1, meta: 'Slight' },
+        { value: 'SI2',  mult: 1.0, meta: 'Slight' },
+      ],
+    },
+    {
+      key: 'cut', label: 'Cut', title: 'Choose Cut',
+      choices: [
+        { value: 'Excellent', mult: 1.5, meta: '★★★★★' },
+        { value: 'Very Good', mult: 1.3, meta: '★★★★' },
+        { value: 'Good',      mult: 1.1, meta: '★★★' },
+        { value: 'Fair',      mult: 1.0, meta: '★★' },
+        { value: 'Poor',      mult: 0.8, meta: '★' },
+      ],
+    },
+  ];
+
+  const state = { stageIdx: 0, picks: {}, karat: 1.0 };
+
+  const root = document.getElementById('dlab');
+  const tabsEl = root.querySelector('[data-tabs]');
+  const choicesEl = root.querySelector('[data-choices]');
+  const stageTitleEl = root.querySelector('[data-stage-title]');
+  const priceEl = root.querySelector('[data-price]');
+  const progressLabel = root.querySelector('[data-progress-label]');
+  const submitBtn = root.querySelector('[data-submit]');
+  const prevBtn = root.querySelector('[data-prev]');
+  const nextBtn = root.querySelector('[data-next]');
+  const karatSlider = root.querySelector('[data-karat]');
+  const karatValueEl = root.querySelector('[data-karat-value]');
+
+  function gridDimensions(count) {
+    if (count <= 3)  return { cols: count, rows: 1 };
+    if (count === 4) return { cols: 2, rows: 2 };
+    if (count === 5) return { cols: 3, rows: 2 };
+    if (count === 6) return { cols: 3, rows: 2 };
+    if (count === 7) return { cols: 4, rows: 2 };
+    if (count === 8) return { cols: 4, rows: 2 };
+    if (count === 9) return { cols: 3, rows: 3 };
+    if (count <= 12) return { cols: 4, rows: 3 };
+    return { cols: 4, rows: Math.ceil(count / 4) };
+  }
+
+  function currentPrice() {
+    let p = BASE_PRICE;
+    STAGES.forEach(s => {
+      const v = state.picks[s.key];
+      if (v) {
+        const c = s.choices.find(x => x.value === v);
+        if (c) p *= c.mult;
+      }
+    });
+    p *= state.karat * state.karat;
+    return Math.round(p);
+  }
+  const fmt$ = n => '$' + n.toLocaleString();
+
+  function focusStage(i) {
+    state.stageIdx = Math.max(0, Math.min(STAGES.length - 1, i));
+    render();
+  }
+
+  function pickValue(stageKey, value) {
+    state.picks[stageKey] = value;
+    const nextEmpty = STAGES.findIndex(s => !state.picks[s.key]);
+    if (nextEmpty !== -1 && nextEmpty !== state.stageIdx) {
+      state.stageIdx = nextEmpty;
+    }
+    render();
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = STAGES.map((s, i) => {
+      const picked = state.picks[s.key];
+      const cls = [
+        'dlab__tab',
+        i === state.stageIdx ? 'dlab__tab--current' : '',
+        picked ? 'dlab__tab--done' : '',
+      ].filter(Boolean).join(' ');
+      const valueCls = picked ? 'dlab__tab-value' : 'dlab__tab-value dlab__tab-value--empty';
+      const display = picked || 'Tap to choose';
+      return `<button class="${cls}" data-tab="${i}">
+        <span class="dlab__tab-label">${i + 1}. ${s.label}</span>
+        <span class="${valueCls}">${display}</span>
+      </button>`;
+    }).join('');
+    tabsEl.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => focusStage(parseInt(btn.dataset.tab, 10)));
+    });
+  }
+
+  function renderStage() {
+    const stage = STAGES[state.stageIdx];
+    stageTitleEl.textContent = stage.title;
+    const picked = state.picks[stage.key];
+
+    const { cols, rows } = gridDimensions(stage.choices.length);
+    choicesEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    choicesEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+    choicesEl.innerHTML = stage.choices.map(c => {
+      const iconHTML = stage.icon ? stage.icon(c.value) : '';
+      return `<button class="dlab__choice ${picked === c.value ? 'dlab__choice--selected' : ''}" data-pick="${c.value}">
+        ${iconHTML ? `<span class="dlab__choice-icon">${iconHTML}</span>` : ''}
+        <div class="dlab__choice-label">${c.value}</div>
+        ${c.meta ? `<div class="dlab__choice-meta">${c.meta}</div>` : ''}
+      </button>`;
+    }).join('');
+    choicesEl.querySelectorAll('[data-pick]').forEach(btn => {
+      btn.addEventListener('click', () => pickValue(stage.key, btn.dataset.pick));
+    });
+  }
+
+  function renderFoot() {
+    priceEl.textContent = fmt$(currentPrice());
+    const done = STAGES.filter(s => state.picks[s.key]).length;
+    progressLabel.textContent = `${done} of ${STAGES.length} selected`;
+    submitBtn.disabled = done < STAGES.length;
+    prevBtn.disabled = state.stageIdx === 0;
+    nextBtn.disabled = state.stageIdx >= STAGES.length - 1;
+  }
+
+  function render() { renderTabs(); renderStage(); renderFoot(); }
+
+  function closeModal() {
+    try { if (typeof scAction === 'function') scAction('modal:close'); }
+    catch (e) { console.warn('[Diamond Lab] modal:close via scAction failed', e); }
+    try {
+      const section = root.closest('section');
+      const closer = section && section.parentNode ? section.parentNode.querySelector('button') : null;
+      if (closer) closer.click();
+    } catch (e) { console.warn('[Diamond Lab] modal close-button fallback failed', e); }
+  }
+
+  prevBtn.addEventListener('click', () => focusStage(state.stageIdx - 1));
+  nextBtn.addEventListener('click', () => focusStage(state.stageIdx + 1));
+
+  karatSlider.addEventListener('input', () => {
+    state.karat = parseFloat(karatSlider.value);
+    karatValueEl.textContent = state.karat.toFixed(2) + ' ct';
+    renderFoot();
+  });
+
+  submitBtn.addEventListener('click', () => {
+    const unitPrice = currentPrice();
+    const params = {
+      product_id: PRODUCT_ID,
+      name: `${PRODUCT_NAME} — ${state.karat.toFixed(2)}ct ${state.picks.shape || ''} ${state.picks.color || ''} ${state.picks.clarity || ''} ${state.picks.cut || ''}`.trim(),
+      quantity: 1,
+      unit_price: unitPrice,
+    };
+    console.log('[Diamond Lab] Adding to cart:', params, 'config:', { ...state.picks, karat: state.karat });
+    if (typeof scAction === 'function') {
+      scAction('cart:add_product', params);
+    } else {
+      console.warn('[Diamond Lab] scAction not available in this context');
+    }
+    closeModal();
+  });
+
+  render();
+})();
+</script>
