@@ -18,18 +18,18 @@
     ],
     "docs": [
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-techniques/liquid-query.md",
-        "note": "How custom objects become queryable, and why a Custom Data Mapping alone returns zero rows without the sync Flow"
+        "source": "skill",
+        "path": "storeconnect-liquid",
+        "note": "How custom objects become queryable in Liquid, and why a Custom Data Mapping alone returns zero rows without the sync Flow"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md",
-        "note": "The create/update plus delete Flow recipe the kit's required sync flow implements"
+        "source": "skill",
+        "path": "storeconnect-salesforce-data",
+        "note": "The StoreConnect object model and the create/update plus delete Flow recipe the kit's sync flow implements"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/article-object-reference.md",
+        "source": "docs",
+        "path": "https://support.storeconnect.com/articles/developer-reference/article-liquid-object-reference",
         "note": "The Article drop and fields the lesson templates read"
       }
     ]
@@ -53,13 +53,13 @@
     ],
     "docs": [
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Help_Documentation/getting-started/installation-prereqs/how-to-create-a-storeconnect-sync-user.md",
-        "note": "The target-side sync user the runbook's setup step covers"
+        "source": "skill",
+        "path": "storeconnect-sync-deploy",
+        "note": "The deploy pipeline, including the sync-user prerequisite the runbook's setup step covers"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/content-block-object-reference.md",
+        "source": "skill",
+        "path": "storeconnect-salesforce-data",
         "note": "Content blocks and the junction objects the homepage step rebuilds"
       },
       {
@@ -87,19 +87,14 @@
     ],
     "docs": [
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/AI/use-ai-agents-with-storeconnect.md",
-        "note": "The platform's own view of building with agents, including staged changes held for approval"
+        "source": "skill",
+        "path": "storeconnect-platform",
+        "note": "The platform's own view of building with agents, staged changes held for approval, and the routing to the more specific skills"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/AI/manage-agent-access.md",
-        "note": "Console-side agent access control (store roles, tokens, expiry) complementing the Salesforce-side boundary"
-      },
-      {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/AI/agent-recipes.md",
-        "note": "Multi-stage agent build sequences to pair with a scoped agent user"
+        "source": "skill",
+        "path": "storeconnect-sync-deploy",
+        "note": "How staged changes reach a live store with a human approval gate"
       }
     ]
   },
@@ -121,18 +116,13 @@
     ],
     "docs": [
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/object-references/custom-data-mapping-object-reference.md",
-        "note": "The mapping object, including the Access Level setting behind read and write"
+        "source": "skill",
+        "path": "storeconnect-salesforce-data",
+        "note": "The Custom Data Mapping object, including the Access Level setting behind read and write, and the create/update plus delete Flow split the generated flows implement"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md",
-        "note": "The create/update plus delete flow split the generated flows implement"
-      },
-      {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-controllers/accounts-profiles-controller-reference.md",
+        "source": "skill",
+        "path": "storeconnect-controllers",
         "note": "The controller family the favorites write-back extends"
       }
     ]
@@ -167,8 +157,8 @@
         "note": "A worked, scripted from-scratch store build, dry-run by default, gated writes, idempotent by natural key"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Help_Documentation/products/product-traits.md",
+        "source": "skill",
+        "path": "storeconnect-salesforce-data",
         "note": "Trait categories, types, and values behind the left-side filter step"
       }
     ]
@@ -189,14 +179,14 @@
     ],
     "docs": [
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Help_Documentation/site-content/using-content-blocks/how-to-use-markdown.md",
-        "note": "The markdown dialect those content fields contain"
+        "source": "skill",
+        "path": "storeconnect-theme-development",
+        "note": "Content blocks and the Markdown dialect those content fields contain"
       },
       {
-        "source": "kb",
-        "path": "storeconnect-knowledge-base/docs/Developer_Documentation/working-with-liquid/liquid-filters/markdown-filter-reference.md",
-        "note": "The server-side GFM-with-allowlist pipeline markdown fields render through on the storefront"
+        "source": "skill",
+        "path": "storeconnect-liquid",
+        "note": "The server-side GFM-with-allowlist pipeline Markdown fields render through on the storefront"
       },
       {
         "source": "demos",

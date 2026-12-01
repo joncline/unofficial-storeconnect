@@ -30,15 +30,21 @@ org, including by an AI assistant working directly in your store.
 | [`donations-membership/`](donations-membership/) | A donation-first theme snapshot plus native recipes: variable-price donations, membership tiering with member pricing and gated content, recurring gifts, and peer-to-peer campaign pages. |
 | [`live-auction/`](live-auction/) | A live bidding flow with zero new schema: bids as variable-priced cart items, polling-based current-bid status, and authenticated outbid alerts. |
 
-**What is in the wider kit:** every project above is mapped in detail in [`INVENTORY.md`](INVENTORY.md): primitives, org prerequisites, effort, and reference notes drawn from the maintainer's StoreConnect documentation library and demo workspace. [`INVENTORY.json`](INVENTORY.json) mirrors it for tooling.
+**What is in the wider kit:** every project above is mapped in detail in [`INVENTORY.md`](INVENTORY.md): primitives, org prerequisites, effort, and reference notes drawn from the maintainer's demo workspace and the StoreConnect Agent Skills. [`INVENTORY.json`](INVENTORY.json) mirrors it for tooling.
 
 > **Where these came from:** several projects here were proven end-to-end on real demonstration stores before being published. Everything has been de-identified for this collection — no customer or demo-organization names, logos, or Salesforce record IDs — and each project's README states what was proven and what is still design documentation rather than working code.
 
 ## StoreConnect documentation
 
-These projects build on standard StoreConnect features — always prefer the official
-docs at [support.storeconnect.com](https://support.storeconnect.com) for current,
-authoritative guidance. Useful starting points:
+These projects build on standard StoreConnect features. The best living reference is the **StoreConnect Agent Skills** — the open skills pack maintained alongside the platform's own documentation, which teaches an AI assistant how StoreConnect actually works (Liquid, themes, forms, controllers, sync and deploy, Salesforce data, POS):
+
+```bash
+npx skills add GetStoreConnect/ai
+```
+
+Source and full per-tool install paths: [GetStoreConnect/ai](https://github.com/GetStoreConnect/ai). Install the skills and point your assistant at your own store — installing connects nothing (as the skills' own README puts it, it is closer to handing someone the manual than handing them the keys).
+
+Current, authoritative guidance is always the official docs at [support.storeconnect.com](https://support.storeconnect.com). Useful starting points:
 
 - [Liquid Objects hub](https://support.storeconnect.com/article/Liquid-Objects),
   [Article object reference](https://support.storeconnect.com/articles/developer-reference/article-liquid-object-reference),

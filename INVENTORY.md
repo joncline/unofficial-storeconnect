@@ -8,19 +8,19 @@ material. A machine-readable mirror of this file lives in
 
 ## Reference sources
 
-Each "go deeper" citation points into one of two local folders on the
-repository's home box:
+- **Agent Skills** ([GetStoreConnect/ai](https://github.com/GetStoreConnect/ai),
+  installed with `npx skills add GetStoreConnect/ai`): the public
+  `storeconnect-*` Agent Skills pack maintained alongside the platform's own
+  documentation. It is the best living reference — Liquid, theme
+  development, forms, controllers, sync and deploy, Salesforce data, and POS,
+  each explaining the behavior these projects lean on. When a citation names
+  a skill, that is where to read.
+- **Demos** (`storeconnect-demos/`): Jon's demo development workspace on the
+  repository's home box, with worked demo store builds, runbooks, and pattern
+  notes captured while building them.
 
-- **KB** (`storeconnect-knowledge-base/`): Jon's StoreConnect knowledge base,
-  a locally kept documentation corpus for the platform covering themes,
-  Liquid, custom data, catalog, POS, and AI agent patterns, plus the open
-  `storeconnect-*` skills pack. These are working copies of the platform
-  documentation, kept locally; they are not support output from
-  StoreConnect, and anything consequential should be verified against the
-  live product docs.
-- **Demos** (`storeconnect-demos/`): Jon's demo development workspace, with
-  worked demo store builds, runbooks, and pattern notes captured while
-  building them.
+Anything consequential should be verified against the official product docs
+at [support.storeconnect.com](https://support.storeconnect.com).
 
 ## simple-lms
 
@@ -73,13 +73,13 @@ continues afterward.
 
 **Go deeper**
 
-- KB `docs/Developer_Documentation/working-with-liquid/liquid-techniques/liquid-query.md`:
-  how custom objects become queryable, and why a Custom Data Mapping alone
-  returns zero rows without the sync Flow.
-- KB `docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md`:
-  the exact create/update plus delete Flow recipe the kit's sync flow
-  implements.
-- KB `docs/Developer_Documentation/object-references/article-object-reference.md`:
+- Skills `storeconnect-liquid` (via `npx skills add GetStoreConnect/ai`): how
+  custom objects become queryable in Liquid, and why a Custom Data Mapping
+  alone returns zero rows without the sync Flow.
+- Skills `storeconnect-salesforce-data`: the StoreConnect object model and
+  the create/update plus delete Flow recipe the kit's sync flow implements.
+- Official docs: [Article object
+  reference](https://support.storeconnect.com/articles/developer-reference/article-liquid-object-reference) —
   the Article drop and fields the lesson templates read.
 
 ## site-migration
@@ -130,10 +130,10 @@ follow-up (domain path, storefront title, org-specific lookups).
 
 **Go deeper**
 
-- KB `docs/Help_Documentation/getting-started/installation-prereqs/how-to-create-a-storeconnect-sync-user.md`:
-  the target-side sync user the runbook's setup step covers.
-- KB `docs/Developer_Documentation/object-references/content-block-object-reference.md`:
-  content blocks and the junction objects the homepage step rebuilds.
+- Skills `storeconnect-sync-deploy`: the deploy pipeline, including the
+  sync-user prerequisite the runbook's setup step covers.
+- Skills `storeconnect-salesforce-data`: content blocks and the junction
+  objects the homepage step rebuilds.
 - Demos `docs/store-build-patterns.md`: REST-create gotchas these scripts
   pre-empt (commerce parity fields on product create, a standard pricebook
   entry before a custom one, media reachable via `s_c__Url__c`).
@@ -181,13 +181,12 @@ script; under an hour.
 
 **Go deeper**
 
-- KB `docs/AI/use-ai-agents-with-storeconnect.md`: the platform's own view of
-  building with agents, including staged changes held for approval.
-- KB `docs/AI/manage-agent-access.md`: the console side of agent access
-  (store roles, tokens, expiry), which complements the Salesforce-side
+- Skills `storeconnect-platform`: the platform's own view of building with
+  agents, staged changes held for approval, and the routing to the more
+  specific skills — the console side that complements the Salesforce-side
   boundary this project sets.
-- KB `docs/AI/agent-recipes.md`: multi-stage agent build sequences to pair
-  with a scoped agent user.
+- Skills `storeconnect-sync-deploy`: how staged changes reach a live store
+  with a human approval gate.
 
 ## event-agenda
 
@@ -233,13 +232,11 @@ the heavy lifting and seed data previews the result.
 
 **Go deeper**
 
-- KB `docs/Developer_Documentation/object-references/custom-data-mapping-object-reference.md`:
-  the mapping object, including the Access Level setting behind read and
-  write.
-- KB `docs/Help_Documentation/store-configuration/storeconnect-sync/sync-custom-objects-using-flows.md`:
-  the create/update plus delete flow split the generated flows implement.
-- KB `docs/Developer_Documentation/working-with-liquid/liquid-controllers/accounts-profiles-controller-reference.md`:
-  the controller family the favorites write-back extends.
+- Skills `storeconnect-salesforce-data`: the mapping object, including the
+  Access Level setting behind read and write, and the create/update plus
+  delete Flow split the generated flows implement.
+- Skills `storeconnect-controllers`: the controller family the favorites
+  write-back extends.
 
 ## website-import
 
@@ -291,8 +288,8 @@ mode.
 - Demos `orgs/sc-gtm-pfcrm/stores/gumshoe/docs/runbook.md`: a worked, scripted
   from-scratch store build (dry-run by default, gated writes, idempotent by
   natural key) to compare against the playbook's manual order.
-- KB `docs/Help_Documentation/products/product-traits.md`: trait categories,
-  types, and values behind the left-side filter step.
+- Skills `storeconnect-salesforce-data`: trait categories, types, and values
+  behind the left-side filter step.
 
 ## enhanced-text-editor
 
@@ -340,11 +337,10 @@ plan) that live with the upstream project and are not present in this folder.
 
 **Go deeper**
 
-- KB `docs/Help_Documentation/site-content/using-content-blocks/how-to-use-markdown.md`:
-  the Markdown dialect those content fields contain.
-- KB `docs/Developer_Documentation/working-with-liquid/liquid-filters/markdown-filter-reference.md`:
-  the server-side GFM-with-allowlist pipeline Markdown fields render through
-  on the storefront.
+- Skills `storeconnect-theme-development`: content blocks and the Markdown
+  dialect those content fields contain.
+- Skills `storeconnect-liquid`: the server-side GFM-with-allowlist pipeline
+  Markdown fields render through on the storefront.
 - Demos `orgs/sc-gtm-pfcrm/stores/gumshoe/base-theme-snapshot/SOURCE.md`: the
   provenance-note pattern (upstream source, capture date, read-only
   reference) this folder follows for vendored material.
@@ -596,8 +592,11 @@ in an hour or two on an existing theme; auction closing is your build.
 
 ## Attribution
 
-Reference citations above come from Jon's local StoreConnect KB folder
-(`storeconnect-knowledge-base/`) and demo workspace (`storeconnect-demos/`)
-on the repository's home box, not from StoreConnect support. The KB is a
-working copy of the platform documentation; verify anything consequential
-against the live product docs.
+Skill citations reference the public StoreConnect Agent Skills pack
+([GetStoreConnect/ai](https://github.com/GetStoreConnect/ai)); demo citations
+come from Jon's local demo workspace (`storeconnect-demos/`) on the
+repository's home box, not from StoreConnect support. Verify anything
+consequential against the official product docs. Projects proven on demo
+stores were de-identified before publication: names, logos, org aliases, and
+record IDs removed, with working example values shipped as
+deliberately-invalid placeholders.
