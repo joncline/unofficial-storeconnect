@@ -1,0 +1,36 @@
+{%- comment -%}
+  Scheduled price lookup for one product and one price book, from SP_Product_Price_Schedule__c (Custom Data Mapping
+  + sync Flow). Inputs: product_id (Product2 sfid), base (number: the price the price book gives today), pricebook
+  (price book name), visit_date (YYYY-MM-DD) or "all".
+  Output for a date: the scheduled unit price as a plain number with 2 decimals, or nothing when no row applies.
+  Output for "all": JSON object entries  "YYYY-MM-DD":{"p":"42.00","r":"reason"},  for the product page script.
+  A row applies only when its Price Books list names the given price book, so the member/tier price books (never listed)
+  are never changed. Used by controllers/carts/add (the price that is sold) and snippets/schedule_prices
+  (the price shown). The object name must be lower case here: an upper-case name raises in a controller.
+{%- endcomment -%}
+{%- if product_id != blank and visit_date != blank and base != blank and pricebook != blank -%}
+  {%- query 'sp_product_price_schedule__c' as sched_rows, product__c: product_id -%}
+  {%- for r in sched_rows -%}
+    {%- assign r_date = r.visit_date__c | append: "" -%}
+    {%- assign r_act = r.active__c | append: "" -%}
+    {%- if r_act == "true" and r.price_books__c contains pricebook -%}
+      {%- assign v = r.value__c | plus: 0 -%}
+      {%- assign sched_price = "" -%}
+      {%- if r.price_mode__c == "Fixed Price" -%}
+        {%- assign sched_price = v | times: 1.0 | round: 2 -%}
+      {%- elsif r.price_mode__c == "Additional Amount" -%}
+        {%- assign sched_price = base | plus: 0 | plus: v | times: 1.0 | round: 2 -%}
+      {%- elsif r.price_mode__c == "Percentage Increase" -%}
+        {%- assign pct = v | plus: 100 -%}
+        {%- assign sched_price = base | plus: 0 | times: pct | divided_by: 100.0 | round: 2 -%}
+      {%- endif -%}
+      {%- if sched_price != "" and sched_price > 0 -%}
+        {%- if visit_date == "all" -%}
+          "{{ r_date }}":{"p":"{{ sched_price | times: 1.0 | round: 2 }}","r":{{ r.reason__c | unescape | json }}},
+        {%- elsif r_date == visit_date -%}
+          {{ sched_price | times: 1.0 | round: 2 }}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}

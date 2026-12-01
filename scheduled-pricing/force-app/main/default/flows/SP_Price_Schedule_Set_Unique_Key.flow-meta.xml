@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <environments>Default</environments>
+    <description>Sets one key per product and visit date so a second row for the same day is rejected.</description>
+    <formulas><name>KeyFormula</name><dataType>String</dataType><expression>{!$Record.Product__c} &amp; "|" &amp; TEXT({!$Record.Visit_Date__c})</expression></formulas>
+    <label>Price Schedule - Set Unique Key</label>
+    <processType>AutoLaunchedFlow</processType>
+    <recordUpdates>
+        <name>Set_Key</name><label>Set Key</label><locationX>176</locationX><locationY>134</locationY>
+        <inputAssignments><field>Unique_Key__c</field><value><elementReference>KeyFormula</elementReference></value></inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start><locationX>50</locationX><locationY>0</locationY>
+        <connector><targetReference>Set_Key</targetReference></connector>
+        <object>SP_Product_Price_Schedule__c</object><recordTriggerType>CreateAndUpdate</recordTriggerType><triggerType>RecordBeforeSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

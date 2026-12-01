@@ -1,0 +1,21 @@
+{%- comment -%} key: controllers/carts/add
+  Scheduled pricing (Product Price Schedule). After the platform adds a ticket to the cart, every bookable line
+  whose visit date has a schedule row for the cart's price book is re-priced SERVER-SIDE from the schedule.
+  Nothing the browser posts (price, price override) is read: the visit date comes from the line's own booking and the
+  amount from the schedule record. A line with no matching row keeps the price book price. Member and tier price books
+  name no rows, so tier buyers are untouched.
+{%- endcomment -%}
+{% after %}
+  {%- assign pb = current_pricebook.name -%}
+  {%- for item in current_cart.items -%}
+    {%- if item.bookable? and pb != blank -%}
+      {%- assign visit = item.bookable_event.start_datetime | date: "%Y-%m-%d" -%}
+      {%- capture sp -%}{%- render "scheduled_price", product_id: item.product.id, visit_date: visit, base: item.product.pricing.price, pricebook: pb -%}{%- endcapture -%}
+      {%- assign sp = sp | strip -%}
+      {%- comment -%} the price is passed as a string: a decimal number literal/float made cart.update raise (42.0 worked, 38.5 did not) {%- endcomment -%}
+      {%- if sp != "" -%}
+        {%- action "cart.update", cart_item: item, price: sp, override_price: true -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{% endafter %}

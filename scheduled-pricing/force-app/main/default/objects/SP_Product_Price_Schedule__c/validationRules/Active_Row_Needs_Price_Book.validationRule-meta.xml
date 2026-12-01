@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Active_Row_Needs_Price_Book</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(Active__c, ISBLANK(Price_Books__c))</errorConditionFormula>
+    <errorDisplayField>Price_Books__c</errorDisplayField>
+    <errorMessage>Choose at least one price book, or clear Active.</errorMessage>
+</ValidationRule>

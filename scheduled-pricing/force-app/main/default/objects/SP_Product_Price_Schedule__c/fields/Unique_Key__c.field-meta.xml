@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Unique_Key__c</fullName>
+    <label>Unique Key</label>
+    <type>Text</type>
+    <length>40</length>
+    <unique>true</unique>
+    <caseSensitive>false</caseSensitive>
+    <externalId>false</externalId>
+    <description>Set by the Set Unique Key flow: one row per product and visit date.</description>
+</CustomField>

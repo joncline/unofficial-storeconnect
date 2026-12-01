@@ -1,0 +1,113 @@
+{%- comment -%}
+  Product page: shows the scheduled price for the visit date the customer picks in the booking widget.
+  DISPLAY ONLY. The price that is sold is set on the server by controllers/carts/add from the same schedule rows,
+  so changing this markup or the page script cannot change what is charged.
+  Rows come from SP_Product_Price_Schedule__c through snippets/scheduled_price in "all" mode, for the price book
+  the visitor is in (member and tier buyers are in tier price books, which no row names, so they see no change).
+{%- endcomment -%}
+{%- default product: nil -%}
+{%- if product != blank and current_pricebook != blank -%}
+  {%- capture sched_entries -%}{%- render "scheduled_price", product_id: product.id, visit_date: "all", base: product.pricing.price, pricebook: current_pricebook.name -%}{%- endcapture -%}
+  {%- assign sched_entries = sched_entries | strip -%}
+  {%- if sched_entries != "" -%}
+    <div class="sc-mb-small sc-font-small sc-shade-dark" data-sched-note hidden></div>
+    <script type="application/json" data-sched data-base="{{ product.pricing.price | times: 1.0 | round: 2 }}" data-today="{{ 'now' | date: '%Y-%m-%d' }}">{ {{ sched_entries }} "_":{"p":"0","r":""} }</script>
+    <script>
+      (function () {
+        var tag = document.currentScript.previousElementSibling, data = {}, form = document.currentScript.closest("form");
+        try { data = JSON.parse(tag.textContent); } catch (e) { return; }
+        var base = parseFloat(tag.getAttribute("data-base")), today = tag.getAttribute("data-today") || "";
+        var start = form && form.querySelector('input[name="booking_start"]');
+        var price = document.querySelector("[data-current-price]");
+        var note = form && form.querySelector("[data-sched-note]");
+        if (!start || !price || !note || !(base > 0)) return;
+        function fmt(n) { n = Math.abs(n); return "$" + (Math.abs(n - Math.round(n)) < 0.005 ? n.toFixed(0) : n.toFixed(2)); }
+        function diff(p) {
+          var d = Math.round((p - base) * 100) / 100;
+          if (d === 0) return "same as regular " + fmt(base);
+          return (d > 0 ? "+" : "-") + fmt(d);
+        }
+        var rows = Object.keys(data).filter(function (k) { return k !== "_" && k >= today; }).sort();
+        if (!rows.length) return;
+        var original = price.textContent, lo = base, hi = base;
+        rows.forEach(function (k) { var p = parseFloat(data[k].p); if (p < lo) lo = p; if (p > hi) hi = p; });
+        var rangeText = lo === hi ? original : "From " + fmt(lo) + " to " + fmt(hi);
+        var hint = document.createElement("span");
+        hint.className = "sc-font-small sc-shade-dark";
+        hint.setAttribute("data-sched-hint", "");
+        hint.textContent = " Price depends on your visit date";
+        price.parentNode.insertBefore(hint, price.nextSibling);
+        var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        function label(k) {
+          var y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10);
+          return DAYS[new Date(y, m - 1, d).getDay()] + " " + MON[m - 1] + " " + d + (String(y) !== today.slice(0, 4) ? ", " + y : "");
+        }
+        var list = document.createElement("div");
+        list.className = "sc-mb-small sc-font-small";
+        list.setAttribute("data-sched-list", "");
+        var h = document.createElement("p");
+        h.className = "sc-bold sc-mb-tiny";
+        h.textContent = "Special price dates";
+        var ul = document.createElement("ul");
+        rows.slice(0, 7).forEach(function (k) {
+          var li = document.createElement("li"), r = data[k];
+          li.textContent = label(k) + (r.r ? ": " + r.r : ": Special price");
+          ul.appendChild(li);
+        });
+        list.appendChild(h);
+        list.appendChild(ul);
+        var section = form.querySelector("[data-booking]");
+        (section || note).insertAdjacentElement(section ? "afterend" : "beforebegin", list);
+        var slotBox = form.querySelector("[data-booking-timeslots]");
+        function annotate() {
+          if (!slotBox) return;
+          slotBox.querySelectorAll("section[data-booking-date]").forEach(function (sec) {
+            var r = data[(sec.getAttribute("data-booking-date") || "").slice(0, 10)];
+            if (!r || sec.hasAttribute("data-sched-annotated")) return;
+            var p = parseFloat(r.p), text = fmt(p) + " (" + diff(p) + ")";
+            sec.setAttribute("data-sched-annotated", "");
+            var head = sec.querySelector("header");
+            if (head) {
+              var why = document.createElement("div");
+              why.className = "sc-mt-tiny sc-font-small";
+              why.setAttribute("data-sched-slot-reason", "");
+              why.textContent = (r.r ? r.r + ": " : "Special price: ") + fmt(p) + " (" + diff(p) + " vs. regular " + fmt(base) + ")";
+              head.appendChild(why);
+            }
+            sec.querySelectorAll("label.SC-BookingTimeSlot button").forEach(function (b) {
+              var tag = document.createElement("span");
+              tag.className = "sc-ml-tiny";
+              tag.setAttribute("data-sched-slot-price", "");
+              tag.textContent = text;
+              b.appendChild(tag);
+            });
+          });
+        }
+        if (slotBox) { new MutationObserver(annotate).observe(slotBox, { childList: true, subtree: true }); annotate(); }
+        var last = null;
+        function sync() {
+          var day = (start.value || "").slice(0, 10);
+          if (day === last) return;
+          last = day;
+          var row = data[day];
+          if (row && day !== "_") {
+            price.textContent = fmt(parseFloat(row.p));
+            hint.hidden = true;
+            note.textContent = "Price for your visit date" + (row.r ? ": " + row.r : "") + ". (" + diff(parseFloat(row.p)) + " vs. regular " + fmt(base) + ")";
+            note.hidden = false;
+          } else if (day) {
+            price.textContent = original;
+            hint.hidden = true;
+            note.hidden = true;
+          } else {
+            price.textContent = rangeText;
+            hint.hidden = lo === hi;
+            note.hidden = true;
+          }
+        }
+        setInterval(sync, 400);
+        sync();
+      })();
+    </script>
+  {%- endif -%}
+{%- endif -%}

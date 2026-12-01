@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <description>Pushes SP_Product_Price_Schedule__c creates and updates to StoreConnect so the storefront can read them. The Custom Data Mapping only makes the object queryable; without this Flow the storefront gets no rows.</description>
+    <environments>Default</environments>
+    <interviewLabel>SP_Product_Price_Schedule__c Sync - Create/Update {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>SP_Product_Price_Schedule__c Sync - Create/Update</label>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector><targetReference>Is_New</targetReference></connector>
+        <object>SP_Product_Price_Schedule__c</object>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <formulas>
+        <name>Is_New_Record</name>
+        <dataType>Boolean</dataType>
+        <expression>ISNEW()</expression>
+    </formulas>
+    <decisions>
+        <name>Is_New</name>
+        <label>Is New</label>
+        <locationX>176</locationX>
+        <locationY>134</locationY>
+        <defaultConnector><targetReference>Sync_Update</targetReference></defaultConnector>
+        <defaultConnectorLabel>Update</defaultConnectorLabel>
+        <rules>
+            <name>Create_Outcome</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Is_New_Record</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue><booleanValue>true</booleanValue></rightValue>
+            </conditions>
+            <connector><targetReference>Sync_Create</targetReference></connector>
+            <label>Create</label>
+        </rules>
+    </decisions>
+    <actionCalls>
+        <name>Sync_Create</name>
+        <label>Sync Create</label>
+        <locationX>50</locationX>
+        <locationY>278</locationY>
+        <actionName>s_c__SyncRecordChangesInvocable</actionName>
+        <actionType>apex</actionType>
+        <dataTypeMappings>
+            <typeName>T__newRecord</typeName>
+            <typeValue>SP_Product_Price_Schedule__c</typeValue>
+        </dataTypeMappings>
+        <dataTypeMappings>
+            <typeName>T__oldRecord</typeName>
+            <typeValue>SP_Product_Price_Schedule__c</typeValue>
+        </dataTypeMappings>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>operationType</name>
+            <value><stringValue>Create</stringValue></value>
+        </inputParameters>
+        <inputParameters>
+            <name>newRecord</name>
+            <value><elementReference>$Record</elementReference></value>
+        </inputParameters>
+    </actionCalls>
+    <actionCalls>
+        <name>Sync_Update</name>
+        <label>Sync Update</label>
+        <locationX>300</locationX>
+        <locationY>278</locationY>
+        <actionName>s_c__SyncRecordChangesInvocable</actionName>
+        <actionType>apex</actionType>
+        <dataTypeMappings>
+            <typeName>T__newRecord</typeName>
+            <typeValue>SP_Product_Price_Schedule__c</typeValue>
+        </dataTypeMappings>
+        <dataTypeMappings>
+            <typeName>T__oldRecord</typeName>
+            <typeValue>SP_Product_Price_Schedule__c</typeValue>
+        </dataTypeMappings>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>operationType</name>
+            <value><stringValue>Update</stringValue></value>
+        </inputParameters>
+        <inputParameters>
+            <name>newRecord</name>
+            <value><elementReference>$Record</elementReference></value>
+        </inputParameters>
+        <inputParameters>
+            <name>oldRecord</name>
+            <value><elementReference>$Record__Prior</elementReference></value>
+        </inputParameters>
+    </actionCalls>
+    <status>Active</status>
+</Flow>

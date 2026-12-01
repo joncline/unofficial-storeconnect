@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <environments>Default</environments>
+    <description>Keeps Product2.SP_Special_Price_Days__c equal to the number of active special price rows (a lookup cannot use a roll-up summary).</description>
+    <label>Price Schedule - Count Create Update</label>
+    <processType>AutoLaunchedFlow</processType>
+    <variables><name>Total</name><dataType>Number</dataType><isCollection>false</isCollection><isInput>false</isInput><isOutput>false</isOutput><scale>0</scale><value><numberValue>0.0</numberValue></value></variables>
+    <variables><name>Rows</name><dataType>SObject</dataType><isCollection>true</isCollection><isInput>false</isInput><isOutput>false</isOutput><objectType>SP_Product_Price_Schedule__c</objectType></variables>
+    <recordLookups>
+        <name>Get_Rows</name><label>Get Rows</label><locationX>176</locationX><locationY>134</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector><targetReference>Loop_Rows</targetReference></connector>
+        <filterLogic>and</filterLogic>
+        <filters><field>Product__c</field><operator>EqualTo</operator><value><elementReference>$Record.Product__c</elementReference></value></filters>
+        <filters><field>Active__c</field><operator>EqualTo</operator><value><booleanValue>true</booleanValue></value></filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly><object>SP_Product_Price_Schedule__c</object>
+        <outputReference>Rows</outputReference><queriedFields>Id</queriedFields>
+    </recordLookups>
+    <loops>
+        <name>Loop_Rows</name><label>Loop Rows</label><locationX>176</locationX><locationY>254</locationY>
+        <collectionReference>Rows</collectionReference><iterationOrder>Asc</iterationOrder>
+        <nextValueConnector><targetReference>Add_One</targetReference></nextValueConnector>
+        <noMoreValuesConnector><targetReference>Save_Count</targetReference></noMoreValuesConnector>
+    </loops>
+    <assignments>
+        <name>Add_One</name><label>Add One</label><locationX>264</locationX><locationY>374</locationY>
+        <assignmentItems><assignToReference>Total</assignToReference><operator>Add</operator><value><numberValue>1.0</numberValue></value></assignmentItems>
+        <connector><targetReference>Loop_Rows</targetReference></connector>
+    </assignments>
+    <recordUpdates>
+        <name>Save_Count</name><label>Save Count</label><locationX>176</locationX><locationY>494</locationY>
+        <filterLogic>and</filterLogic>
+        <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>$Record.Product__c</elementReference></value></filters>
+        <inputAssignments><field>SP_Special_Price_Days__c</field><value><elementReference>Total</elementReference></value></inputAssignments>
+        <object>Product2</object>
+    </recordUpdates>
+    <start><locationX>50</locationX><locationY>0</locationY>
+        <connector><targetReference>Get_Rows</targetReference></connector>
+        <object>SP_Product_Price_Schedule__c</object><recordTriggerType>CreateAndUpdate</recordTriggerType><triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

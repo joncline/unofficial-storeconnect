@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Fixed_Price_Above_Zero</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(ISPICKVAL(Price_Mode__c,"Fixed Price"), Value__c &lt;= 0)</errorConditionFormula>
+    <errorDisplayField>Value__c</errorDisplayField>
+    <errorMessage>A fixed price must be greater than 0.</errorMessage>
+</ValidationRule>

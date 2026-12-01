@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SP_Special_Price_Days_Text__c</fullName>
+    <label>Special Price Days Summary</label>
+    <type>Text</type>
+    <formula>TEXT(SP_Special_Price_Days__c) &amp; IF(SP_Special_Price_Days__c = 1, " special price day", " special price days") &amp; " scheduled"</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+</CustomField>

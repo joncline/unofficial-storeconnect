@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Percentage_Between_0_And_100</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(ISPICKVAL(Price_Mode__c,"Percentage Increase"), OR(Value__c &lt;= 0, Value__c &gt; 100))</errorConditionFormula>
+    <errorDisplayField>Value__c</errorDisplayField>
+    <errorMessage>Enter a percentage greater than 0 and no more than 100.</errorMessage>
+</ValidationRule>

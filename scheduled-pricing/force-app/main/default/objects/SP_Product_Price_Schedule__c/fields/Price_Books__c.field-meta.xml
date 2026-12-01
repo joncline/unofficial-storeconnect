@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Books__c</fullName>
+    <label>Price Books</label>
+    <type>MultiselectPicklist</type>
+    <visibleLines>3</visibleLines>
+    <trackHistory>true</trackHistory>
+    <description>The price books this special price applies to. Member and tier price books are intentionally not offered: members are never affected.</description>
+    <valueSet><restricted>false</restricted><valueSetDefinition><sorted>false</sorted>
+        <value><fullName>Example Store Price Book</fullName><default>false</default><label>Example Store Price Book</label></value>
+    </valueSetDefinition></valueSet>
+</CustomField>
