@@ -1,0 +1,135 @@
+{%- comment %}
+  "While you are here" panel: gift round-up, preset and own-amount gifts, membership prompt, class upsell (cart only).
+  Params: ctx ("cart" or "checkout"). Rendered OUTSIDE any other form (add-to-cart forms must not nest).
+  The round-up is computed from the cart's non-gift lines, so adding a gift never moves the target.
+{% endcomment %}
+{%- assign ctx = ctx | default: "cart" %}
+{%- if current_cart != blank and current_cart.items.size > 0 %}
+  {%- comment %} CONFIG: replace the placeholders with your products' 18-char Product2 IDs.
+       fund_ids       gift/fund products (variable-priced "price" products); fund_id = one of them
+       admission_ids  admission products (a cart holding one unlocks the class upsell)
+       class_ids      add-on class/workshop products listed on the cart page
+       membership_ids membership products (a cart holding one switches the prompt off);
+                      membership_id = one of them
+       The placeholders are deliberately invalid IDs, so the panel renders
+       nothing until you configure it. {% endcomment -%}
+  {%- assign fund_id = "01tREPLACE0000FUND1A" %}
+  {%- assign membership_id = "01tREPLACE0000MBR1A" %}
+  {%- assign fund_ids = "01tREPLACE0000FUND1A,01tREPLACE0000FUND2A,01tREPLACE0000FUND3A" %}
+  {%- assign admission_ids = "01tREPLACE0000ADMS1A,01tREPLACE0000ADMS2A,01tREPLACE0000ADMS3A" %}
+  {%- assign class_ids = "01tREPLACE0000CLAS1A,01tREPLACE0000CLAS2A,01tREPLACE0000CLAS3A,01tREPLACE0000CLAS4A" %}
+  {%- assign membership_ids = "01tREPLACE0000MBR1A,01tREPLACE0000MBR2A,01tREPLACE0000MBR3A,01tREPLACE0000MBR4A" %}
+  {%- assign has_fund = false %}
+  {%- assign has_gift_line = false %}
+  {%- assign has_admission = false %}
+  {%- assign has_class = false %}
+  {%- assign has_membership = false %}
+  {%- assign visit_total = 0.0 %}
+  {%- for item in current_cart.items %}
+    {%- assign item_id = item.product.id %}
+    {%- if fund_ids contains item_id %}
+      {%- assign has_fund = true %}
+    {%- elsif item.product.name contains "Gift" %}
+      {%- comment %} Any other giving line (Online, Monthly, Memorial or Honor gift) is a gift too: it never moves the round-up target. {% endcomment %}
+      {%- assign has_gift_line = true %}
+    {%- else %}
+      {%- assign visit_total = visit_total | plus: item.total_payable %}
+    {%- endif %}
+    {%- if admission_ids contains item_id %}{% assign has_admission = true %}{% endif %}
+    {%- if class_ids contains item_id %}{% assign has_class = true %}{% endif %}
+    {%- if membership_ids contains item_id %}{% assign has_membership = true %}{% endif %}
+  {%- endfor %}
+  {%- assign fund = all_products[fund_id] %}
+  {%- assign membership = all_products[membership_id] %}
+
+  {%- comment %} Round-up offers: the next $25, $50 and $100 above the visit total (a total on a step moves up to the next step). Keep a step only if the gift is at least $1 and at most three times the visit total; skip duplicate targets. {% endcomment %}
+  {%- capture offers %}{% render "roundup_offers", visit_total: visit_total %}{% endcapture %}
+  {%- assign offer_list = offers | split: "," %}
+
+  {%- assign show_donation = false %}
+  {%- if fund != blank and has_fund == false %}{% assign show_donation = true %}{% endif %}
+  {%- comment %} A cart that holds only gifts has no visit to round up: hide the panel. {% endcomment %}
+  {%- if has_gift_line and visit_total == 0 %}{% assign show_donation = false %}{% endif %}
+  {%- assign show_membership = false %}
+  {%- if membership != blank and has_membership == false and current_membership == blank %}{% assign show_membership = true %}{% endif %}
+  {%- assign show_classes = false %}
+  {%- if ctx == "cart" and has_admission and has_class == false %}{% assign show_classes = true %}{% endif %}
+
+  {%- if show_donation or show_membership or show_classes %}
+    {%- if ctx == "checkout" %}
+      <section class="SC-Card SC-Card-floating sc-mb-large sc-wider-card-spacing" aria-labelledby="while-here">
+        <h4 id="while-here" class="sc-mb-small">While you are here</h4>
+    {%- else %}
+      <section class="sc-mt sc-mb" aria-labelledby="while-here">
+        <h2 id="while-here" class="SC-Heading">While you are here</h2>
+    {%- endif %}
+
+      {%- if show_donation %}
+        <div class="sc-mb">
+          {%- if offer_list.size > 0 %}
+            {%- assign top_offer = offer_list.last | split: ":" %}
+            <p><strong>Round up your visit to ${{ top_offer.first }} with a gift.</strong> Every gift supports this organization's gardens, collections and programs.</p>
+            <div class="sc-flex sc-mb-small" style="flex-wrap:wrap;gap:.5rem">
+              {%- for offer in offer_list %}
+                {%- assign parts = offer | split: ":" %}
+                {%- assign roundup_id = "gift-roundup-" | append: parts.first %}
+                {%- assign gift_amount = parts.last | times: 1.0 %}
+                {%- form "add-to-cart", product: fund, id: roundup_id %}
+                  <input type="hidden" name="{{ form.fields['quantity'].name }}" value="1">
+                  <input type="hidden" name="{{ form.fields['price'].name }}" value="{{ parts.last }}">
+                  <input type="submit" formaction="{{ form.path | params: after: ctx }}" class="SC-Button SC-Button-add" value="Round up to ${{ parts.first }} (add {{ gift_amount | money }})" data-disable-with="Adding...">
+                {%- endform %}
+              {%- endfor %}
+            </div>
+          {%- else %}
+            <p><strong>Add a gift to the Annual Fund.</strong> Every gift supports this organization's work.</p>
+          {%- endif %}
+          <div class="sc-flex sc-mb-small" style="flex-wrap:wrap;gap:.5rem">
+            {%- assign preset_amounts = "10,25,50" | split: "," %}
+            {%- for amount in preset_amounts %}
+              {%- assign preset_id = "gift-preset-" | append: amount %}
+              {%- form "add-to-cart", product: fund, id: preset_id %}
+                <input type="hidden" name="{{ form.fields['quantity'].name }}" value="1">
+                <input type="hidden" name="{{ form.fields['price'].name }}" value="{{ amount }}">
+                <input type="submit" formaction="{{ form.path | params: after: ctx }}" class="SC-Button SC-Button-add" value="Add ${{ amount }}" data-disable-with="Adding...">
+              {%- endform %}
+            {%- endfor %}
+          </div>
+          {%- form "add-to-cart", product: fund, id: "gift-own" %}
+            <label for="gift-own-amount">Or choose your own amount</label>
+            <div class="sc-flex" style="gap:.5rem;align-items:center;flex-wrap:wrap">
+              <input type="hidden" name="{{ form.fields['quantity'].name }}" value="1">
+              <input type="number" id="gift-own-amount" name="{{ form.fields['price'].name }}" min="1" step="1" inputmode="numeric" class="SC-Field_input" style="max-width:9rem" placeholder="Amount" required>
+              <input type="submit" formaction="{{ form.path | params: after: ctx }}" class="SC-Button SC-Button-add" value="Add gift" data-disable-with="Adding...">
+            </div>
+          {%- endform %}
+        </div>
+      {%- endif %}
+
+      {%- if show_membership %}
+        <div class="sc-mb">
+          <p><strong>Members visit free all year.</strong> Add a membership ({{ membership.pricing.price | money }}) to this order, or <a href="{{ current_store.home_path | remove_last: '/' }}/membership" class="SC-Link">compare all memberships</a>.</p>
+          {%- form "add-to-cart", product: membership, id: "membership-add" %}
+            <input type="hidden" name="{{ form.fields['quantity'].name }}" value="1">
+            <input type="submit" formaction="{{ form.path | params: after: ctx }}" class="SC-Button SC-Button-add" value="Add membership" data-disable-with="Adding...">
+          {%- endform %}
+        </div>
+      {%- endif %}
+
+      {%- if show_classes %}
+        <div class="sc-mb">
+          <p><strong>Make it a day.</strong> Add a class to your visit:</p>
+          <ul>
+            {%- assign class_slugs = class_ids | split: "," %}
+            {%- for class_slug in class_slugs %}
+              {%- assign class_product = all_products[class_slug] %}
+              {%- if class_product != blank %}
+                <li><a href="{{ class_product.path }}" class="SC-Link">{{ class_product.name }}</a> ({{ class_product.pricing.price | money }})</li>
+              {%- endif %}
+            {%- endfor %}
+          </ul>
+        </div>
+      {%- endif %}
+    </section>
+  {%- endif %}
+{%- endif %}

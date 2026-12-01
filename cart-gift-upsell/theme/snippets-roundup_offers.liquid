@@ -1,0 +1,23 @@
+{%- comment %}
+Gift round-up offers. Param: visit_total (number). Outputs "target:gift," pairs, for example "75:1.5,100:26.5,".
+Steps $25, $50, $100: the next step above the total (a total already on a step moves up to the next step).
+A step is kept only if the gift is at least $1 and at most three times the total; duplicate targets are skipped.
+{% endcomment %}
+{%- assign offers = "" %}
+{%- assign seen = "|" %}
+{%- assign steps = "25,50,100" | split: "," %}
+{%- for step in steps %}
+  {%- assign step_n = step | times: 1.0 %}
+  {%- assign target = visit_total | divided_by: step_n | floor | plus: 1 | times: step_n %}
+  {%- assign gift = target | minus: visit_total | round: 2 %}
+  {%- assign max_gift = visit_total | times: 3 %}
+  {%- assign target_label = target | round %}
+  {%- assign seen_key = "|" | append: target_label | append: "|" %}
+  {%- assign is_dup = false %}
+  {%- if seen contains seen_key %}{% assign is_dup = true %}{% endif %}
+  {%- if gift >= 1 and gift <= max_gift and is_dup == false %}
+    {%- assign offers = offers | append: target_label | append: ":" | append: gift | append: "," %}
+    {%- assign seen = seen | append: target_label | append: "|" %}
+  {%- endif %}
+{%- endfor %}
+{{- offers -}}
