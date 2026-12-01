@@ -1,0 +1,52 @@
+{%- comment -%} components/auction-status.liquid
+   Session-aware auction status. Embed: {% component "auction-status", reload: "sc.auction-poll" %}
+   First render takes the product id from current_product (product pages).
+   Persisted via context for reloads, where no embedding scope exists.
+   ASCII only in comments. {%- endcomment -%}
+{%- assign pid = context | try: 'product_id' -%}
+{%- if pid == blank and current_product != blank -%}
+{%- assign pid = current_product.id -%}
+{%- endif -%}
+{%- context product_id: pid -%}
+{%- if pid != blank -%}
+{%- query 'Product2' as as_products, sfid: pid -%}
+{%- assign as_raw = as_products.first -%}
+{%- if as_raw != blank -%}
+{%- assign as_item = as_raw | cast: 'Product' -%}
+{%- assign starting_bid = as_item.pricing.price -%}
+{%- query 's_c__cart_item__c' as as_bids, s_c__product_id__c: pid -%}
+{%- assign current_bid = starting_bid -%}
+{%- for bid in as_bids -%}
+{%- if bid.s_c__variable_price_amount__c > current_bid -%}
+{%- assign current_bid = bid.s_c__variable_price_amount__c -%}
+{%- endif -%}
+{%- endfor -%}
+{%- assign next_min_bid = current_bid | plus: 5 -%}
+<div class="Auction-status" data-auction-status data-ends-at="{{ as_raw.s_c__discontinue_on__c }}" data-current-bid="{{ current_bid }}" data-next-min-bid="{{ next_min_bid }}">
+<div class="Auction-status_bid">
+{%- if as_bids.size > 0 -%}
+Current bid: <strong>{{ current_bid | money }}</strong>
+{%- else -%}
+Starting bid: <strong>{{ starting_bid | money }}</strong> &mdash; no bids yet
+{%- endif -%}
+</div>
+<div class="Auction-status_next sc-font-small">Next minimum bid: {{ next_min_bid | money }}</div>
+<div class="Auction-status_countdown sc-shade-neutral sc-font-small">Auction ends in <span data-auction-countdown>&hellip;</span></div>
+{%- if current_customer -%}
+{%- query 's_c__cart__c' as my_carts, s_c__contact_id__c: current_customer.id -%}
+{%- assign my_cart_ids = my_carts | map: 'sfid' -%}
+{%- assign my_bid = 0 -%}
+{%- for bid in as_bids -%}
+{%- if my_cart_ids contains bid.s_c__cart_id__c and bid.s_c__variable_price_amount__c > my_bid -%}
+{%- assign my_bid = bid.s_c__variable_price_amount__c -%}
+{%- endif -%}
+{%- endfor -%}
+{%- if my_bid > 0 -%}
+<div class="Auction-status_mine sc-font-small">Your bid: <strong>{{ my_bid | money }}</strong>
+{%- if my_bid >= current_bid %} &mdash; you are the highest bidder{% else %} &mdash; <span class="Auction-status_outbid">you have been outbid</span>{% endif -%}
+</div>
+{%- endif -%}
+{%- endif -%}
+</div>
+{%- endif -%}
+{%- endif -%}

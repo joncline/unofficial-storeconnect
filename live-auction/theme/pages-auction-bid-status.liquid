@@ -1,0 +1,51 @@
+{%- comment -%} Page at path /auction-bid-status (unlisted, no menu). CONFIG: set
+   auction_category_id (same value as the listing page). Purpose: polling target for the
+   outbid indicator + live auction page. Liquid Pages can't bypass the site layout, so this
+   is fetched as HTML and the JSON extracted client-side from the script tag below. The
+   trailing NOTES comment is the design's platform-facts record. {%- endcomment -%}
+{%- assign auction_category_id = 'REPLACE-CATEGORY-ID' -%}
+# Auction Bid Status
+
+{%- query 's_c__products_product_categories__c' as links, s_c__category_id__c: auction_category_id, s_c__active__c: true -%}
+{%- assign product_ids = links | map: 's_c__product_id__c' -%}
+{%- query 'Product2' as products, sfid: product_ids order by 's_c__discontinue_on__c' -%}
+{%- assign my_cart_ids = '' | split: ',' -%}
+{%- if current_customer -%}
+{%- query 's_c__cart__c' as my_carts, s_c__contact_id__c: current_customer.id -%}
+{%- assign my_cart_ids = my_carts | map: 'sfid' -%}
+{%- endif -%}
+{%- capture product_json_list -%}
+{%- for raw in products -%}
+{%- assign item = raw | cast: 'Product' -%}
+{%- query 's_c__cart_item__c' as bids, s_c__product_id__c: item.id -%}
+{%- assign starting_bid = item.pricing.price -%}
+{%- assign current_bid = starting_bid -%}
+{%- assign my_bid = nil -%}
+{%- for bid in bids -%}
+{%- if bid.s_c__variable_price_amount__c > current_bid -%}
+{%- assign current_bid = bid.s_c__variable_price_amount__c -%}
+{%- endif -%}
+{%- if my_cart_ids contains bid.s_c__cart_id__c -%}
+{%- if my_bid == nil or bid.s_c__variable_price_amount__c > my_bid -%}
+{%- assign my_bid = bid.s_c__variable_price_amount__c -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- unless forloop.first -%},{%- endunless -%}
+{"id":"{{ item.id }}","slug":"{{ raw.s_c__slug__c }}","name":"{{ item.name | escape }}","current_bid":{{ current_bid }},"next_min_bid":{{ current_bid | plus: 5 }},"ends_at":"{{ raw.s_c__discontinue_on__c }}","my_bid":{% if my_bid != nil %}{{ my_bid }}{% else %}null{% endif %},"am_highest":{% if my_bid != nil %}{% if my_bid >= current_bid %}true{% else %}false{% endif %}{% else %}null{% endif %}}
+{%- endfor -%}
+{%- endcapture -%}
+<script type="application/json" id="auction-bid-data">{"products":[{{ product_json_list }}]}</script>
+
+<!--
+NOTES:
+- {% query %} order by 's_c__variable_price_amount__c desc' does NOT actually sort -- verified
+  live 2026-07-15: a 4-row test returned rows in plain creation order (55, 60, 65, 70), not
+  descending. Confirmed correct documented syntax was used; this is a platform quirk, not a typo.
+  Fix: fetch all rows unsorted and compute the max via a manual Liquid loop (see current_bid
+  above) instead of trusting bids.first after an order-by. Apply this pattern everywhere a
+  "highest bid" is computed -- do not reintroduce order-by reliance for this field.
+- Added next_min_bid to the JSON payload (current_bid + 5) so consumers (the product-page
+  injection) can update the native price-picker input's value/min from live-polled data instead
+  of the stale server-rendered starting price.
+-->

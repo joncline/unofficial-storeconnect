@@ -1,0 +1,127 @@
+{%- comment -%} Page at path /auction (page title renders the H1). CONFIG: set
+   auction_category_id to your auction category's 18-char ID — the placeholder
+   is deliberately invalid, so the page renders nothing until configured. {%- endcomment -%}
+{%- assign auction_category_id = 'REPLACE-CATEGORY-ID' -%}
+# Auction
+
+Bid on real donated items. Placing a bid adds the item to your cart at your bid price. You are not charged unless your bid wins.
+
+{%- if current_flash.notice != blank or current_flash.alert != blank -%}
+{% header name: "Cache-Control", value: "no-store" %}
+{%- endif -%}
+
+{%- query 's_c__products_product_categories__c' as links, s_c__category_id__c: auction_category_id, s_c__active__c: true -%}
+{%- assign product_ids = links | map: 's_c__product_id__c' -%}
+{%- query 'Product2' as products, sfid: product_ids order by 's_c__discontinue_on__c' %}
+
+<div class="SC-CardGrid" data-card-grid>
+{%- for raw in products -%}
+{%- assign item = raw | cast: 'Product' -%}
+{%- query 's_c__cart_item__c' as bids, s_c__product_id__c: item.id -%}
+{%- assign starting_bid = item.pricing.price -%}
+{%- assign current_bid = starting_bid -%}
+{%- for bid in bids -%}
+{%- if bid.s_c__variable_price_amount__c > current_bid -%}
+{%- assign current_bid = bid.s_c__variable_price_amount__c -%}
+{%- endif -%}
+{%- endfor -%}
+{%- assign ends_at = raw.s_c__discontinue_on__c -%}
+<div class="SC-CardGrid_item">
+<div class="SC-ProductCard Auction-item" data-auction-item data-product-id="{{ item.id }}" data-ends-at="{{ ends_at }}">
+<div class="SC-ProductCard_image_wrapper">
+<a class="SC-ProductCard_image" href="{{ item.path }}">
+<img loading="lazy" src="{{ item.images.first.medium_url }}" alt="{{ item.name }}">
+</a>
+</div>
+<a class="SC-ProductCard_headline sc-font-medium sc-font-bold" href="{{ item.path }}">{{ item.name }}</a>
+<div class="SC-ProductCard_subheadline">
+<div class="SC-ProductCard_price" data-current-bid-display>
+{%- if bids.size > 0 -%}
+<span class="SC-ProductCard_price_item">Current bid: <strong data-current-bid-amount>{{ current_bid | money }}</strong></span>
+{%- else -%}
+<span class="SC-ProductCard_price_item">Starting bid: <strong data-current-bid-amount>{{ starting_bid | money }}</strong> &mdash; no bids yet</span>
+{%- endif -%}
+</div>
+<div class="Auction-item_countdown sc-shade-neutral sc-font-small">Auction ends in <span data-auction-countdown>calculating&hellip;</span></div>
+</div>
+<div class="SC-ProductCard_actions">
+<a class="SC-Button SC-Button-add sc-grow" href="{{ item.path }}">See Detail</a>
+</div>
+</div>
+</div>
+{%- endfor -%}
+</div>
+<script>
+(function () {
+document.querySelectorAll("[data-auction-item]").forEach(function (el) {
+var endsAt = new Date(el.getAttribute("data-ends-at")).getTime();
+var span = el.querySelector("[data-auction-countdown]");
+function tick() {
+var diff = endsAt - Date.now();
+if (diff <= 0) { span.textContent = "closed"; return; }
+var h = Math.floor(diff / 3600000);
+var m = Math.floor((diff % 3600000) / 60000);
+var s = Math.floor((diff % 60000) / 1000);
+span.textContent = h + "h " + m + "m " + s + "s";
+setTimeout(tick, 1000);
+}
+tick();
+});
+function pollBids() {
+fetch("/auction-bid-status", { headers: { "Accept": "application/json" } })
+.then(function (res) { return res.json(); })
+.then(function (data) {
+var temp = document.createElement("div");
+temp.innerHTML = data.html;
+var script = temp.querySelector("#auction-bid-data");
+if (!script) return;
+var payload = JSON.parse(script.textContent);
+payload.products.forEach(function (p) {
+var card = document.querySelector("[data-product-id=\"" + p.id + "\"]");
+if (!card) return;
+var amountEl = card.querySelector("[data-current-bid-amount]");
+if (amountEl) amountEl.textContent = "$" + p.current_bid;
+});
+})
+.catch(function () {});
+}
+pollBids();
+setInterval(pollBids, 20000);
+})();
+</script>
+<style>
+.Auction-item_countdown { margin-top: var(--sc-spacing-tiny); }
+</style>
+
+<!--
+NOTES:
+- Real, verified {% query %} syntax — NOT raw SOQL strings, NOT an "all_products" drop (both were
+  guessed and wrong earlier). See SC Data/Knowledge-Base-Live/Developer-Documentation/liquid-query.md.
+- {% query %} has NO joins — can't filter Cart_Item by a related Cart's store/status/abandoned
+  fields in one call. This takes the single highest bid across ALL stores/carts for a product
+  (fine here since these products only exist on one store); a hardened version would do a second
+  query on the resulting cart_id to verify it's still open/non-abandoned/this store.
+- CRITICAL whitespace rule (cost significant debugging time): a <script> or <style> tag must
+  directly follow the previous line with NO blank line in between, or the storefront's
+  markdown/sanitizer pipeline silently drops the entire block with no error. This is the OPPOSITE
+  of the rule for a <div> starting a fresh HTML block (which DOES need a preceding blank line +
+  a non-trimming %} so Markdown doesn't escape it as inline text). Verified via step-by-step
+  bisection: identical content rendered fine with no blank line before <script>/<style>, and
+  silently vanished with one added.
+- Card markup reuses this theme's real SC-CardGrid / SC-ProductCard classes (from
+  templates/snippets/products/card.liquid and products/results.liquid) instead of ad-hoc markup,
+  so this matches the rest of the site's product-grid styling.
+- "order by" in {% query %} was found to be silently unreliable (bids.first was not guaranteed to
+  be the actual max) — replaced the earlier top_bid/bids.first approach with a manual max-loop
+  over all bids (2026-07-16), matching the same fix applied to the product-page injection.
+- 2026-07-17: BIDDING REMOVED FROM THIS PAGE. Per user decision, only the product page accepts
+  bids now. The inline {% form "add-to-cart" %} block (with auction_bid/return_path hidden
+  inputs, the price input, and login branching) was replaced with a single "See Detail" link to
+  the product page — no login gating needed here since it's just navigation, not an action.
+  Orphaned `minimum_next_bid`/`store_link` assigns removed in the same change.
+- The `{%- if current_flash.notice ... %}{% header name: "Cache-Control", value: "no-store" %}`
+  block was a low-risk experiment to fix a since-moot bug (flash notices not rendering after a
+  listing-page bid redirect, root-caused to this Page being served from the same shared
+  URL-keyed cache as /auction-bid-status). Left in place — harmless now that this page has no bid
+  form to redirect back to, but could be removed as cleanup since it no longer serves a purpose.
+-->

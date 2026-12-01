@@ -1,0 +1,11 @@
+{%- liquid
+  after
+    if current_request.params.auction_bid == "true"
+      assign bid_product_name = current_cart.items.last.name
+      assign bid_amount = current_request.params.price | plus: 0 | money
+      assign bid_notice = "Your bid of " | append: bid_amount | append: " on " | append: bid_product_name | append: " has been placed."
+      update current_cart, field: "Type__c", value: "Auction"
+      redirect to: current_request.params.return_path, notice: bid_notice
+    endif
+  endafter
+-%}
