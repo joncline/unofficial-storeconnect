@@ -23,6 +23,17 @@ Flags:
                      theme is created instead of reusing the source's (theme is
                      matched by Name). Required for a same-org copy you intend to
                      restyle without affecting the source store.
+    --builder-ready  after creating the store, also provision a home page
+                     (s_c__Page__c, Path='/') and a starter content block on it, so
+                     the store opens in the Website Builder with something editable.
+                     NOTE the base theme does not render home-page content blocks (no
+                     render_content_blocks) — the block is editable but invisible until
+                     the store has a theme overriding pages/home.liquid.
+                     ONLY for a from-scratch store whose content you will author in
+                     the builder. Do NOT use it when deploy-store-content.py will
+                     deploy the source store's own pages: s_c__Unique_Store_Path__c
+                     is a unique External ID of Store+Path, so a second '/' page in
+                     the same store fails to insert.
     --no-default     do NOT set the deployed store as the org's Primary store
                      (default is to set it). Use for same-org store->store copies
                      so the existing primary keeps its domain routing.
@@ -40,7 +51,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from lib import (
-    sf_query, slugify,
+    sf_query, slugify, _sf_rest,
     create_theme, push_template, push_variable, push_locale, push_asset,
     push_store_variable, update_record, create_record,
 )
@@ -192,10 +203,73 @@ def read_assets(theme_dir):
             yield key, url
 
 
+def provision_builder_home(org, store_id, store_name):
+    """Give a brand-new store an editable home page so it is Website-Builder-ready.
+
+    The base theme's home template renders only {{ current_page.body_content }} —
+    i.e. the page's markdown — and falls back to an "Add a content page..." notice when
+    that is blank. It does NOT render content blocks. The starter block created here is
+    therefore for the Website Builder's benefit (the builder edits pages as blocks); it
+    stays invisible on the storefront until the store has a theme that renders blocks.
+
+    Idempotent: reuses the store's existing Path='/' page and skips the starter block
+    if that page already has any junction. Note s_c__Unique_Store_Path__c is a unique
+    External ID (Store-<id>:Path-<p>), so a store can only ever hold one '/' page.
+    """
+    existing = sf_query(org, "SELECT Id FROM s_c__Page__c WHERE s_c__Store_Id__c = "
+                             f"'{store_id}' AND s_c__Path__c = '/' LIMIT 1")
+    if existing:
+        page_id = existing[0]['Id']
+        print(f"  = home page already exists  ({page_id})")
+    else:
+        page_id = create_record(org, 's_c__Page__c', {
+            'Name': f'{store_name} - Home Page',
+            's_c__Path__c': '/',
+            's_c__Slug__c': slugify(f'{store_name}-home'),
+            's_c__Store_Id__c': store_id,
+            's_c__Title__c': store_name,
+        })
+        print(f"  + created home page  ({page_id})")
+    update_record(org, 's_c__Store__c', store_id, {'s_c__Home_Page_Id__c': page_id})
+
+    if sf_query(org, "SELECT Id FROM s_c__Content_Blocks_Pages__c WHERE "
+                     f"s_c__Page_Id__c = '{page_id}' LIMIT 1"):
+        print("  = home page already has content blocks; starter block skipped")
+        return page_id
+
+    # s_c__Template__c is a RESTRICTED picklist -- pick a value this org actually has.
+    desc = _sf_rest(org, 'GET',
+                    '/services/data/v62.0/sobjects/s_c__Content_Block__c/describe')
+    fld = next((f for f in desc['fields'] if f['name'] == 's_c__Template__c'), None)
+    valid = {v['value'] for v in fld.get('picklistValues', [])} if fld else set()
+    template = next((t for t in ('text', 'html', 'hero') if t in valid), None)
+    if not template:
+        print("  ! no usable content-block template in this org "
+              f"({sorted(valid)[:8]}...); skipping starter block. Register one with "
+              "provision-content-templates.py, then add a block in the builder.")
+        return page_id
+
+    block_id = create_record(org, 's_c__Content_Block__c', {
+        's_c__Template__c': template,
+        's_c__Identifier__c': slugify(f'{store_name}-home-intro'),
+        's_c__Title__c': store_name,
+        's_c__Content_Markdown__c':
+            'Placeholder starter block - replace this in the Website Builder.',
+    })
+    create_record(org, 's_c__Content_Blocks_Pages__c', {
+        's_c__Page_Id__c': page_id,
+        's_c__Content_Block_Id__c': block_id,
+        's_c__Position__c': 10,
+    })
+    print(f"  + created starter '{template}' content block on the home page  ({block_id})")
+    return page_id
+
+
 def main():
     dry_run = '--dry-run' in sys.argv
     create_store = '--create-store' in sys.argv
     no_default = '--no-default' in sys.argv
+    builder_ready = '--builder-ready' in sys.argv
     # Optional --name="My Store" overrides the deployed store's Name (otherwise it
     # inherits the staged record's Name). Useful when adding a store alongside one
     # of the same name (e.g. a same-org copy) so the two are distinguishable.
@@ -244,6 +318,21 @@ def main():
     store_rec, store_vars, theme_dir = load_store_archive(src_org, src_store_id)
     store_name = name_override or store_rec.get('Name', src_store_id)
 
+    # ── Preflight: the store's currency must be a valid value in the destination
+    # org's restricted s_c__Currency__c picklist, or Step 7's store update fails
+    # mid-deploy. Catch it up front (runs in dry-run too). ──────────────────────
+    src_currency = store_rec.get('s_c__Currency__c')
+    if src_currency:
+        desc = _sf_rest(dst_org, 'GET', '/services/data/v62.0/sobjects/s_c__Store__c/describe')
+        fld = next((f for f in desc['fields'] if f['name'] == 's_c__Currency__c'), None)
+        valid = {v['value'] for v in fld.get('picklistValues', [])} if fld else set()
+        if valid and src_currency not in valid:
+            raise SystemExit(
+                f"\nERROR: store currency '{src_currency}' is not a valid value in "
+                f"{dst_org}'s s_c__Currency__c picklist {sorted(valid)}.\n"
+                f"Add it to the picklist first (Setup > Object Manager > Store > "
+                f"Currency, or via the Tooling API) before deploying.")
+
     # Resolve (or create) the destination store.
     if create_store:
         primary_note = "left as-is" if no_default else "set as Primary"
@@ -252,10 +341,22 @@ def main():
             dst_name = store_name
             print(f"  [DRY RUN] create store '{store_name}' in {dst_org} "
                   f"(org primary {primary_note})")
+            print(f"  [DRY RUN] create taxonomy '{store_name} Taxonomy'")
+            if builder_ready:
+                print(f"  [DRY RUN] create home page '{store_name} - Home Page' "
+                      f"(Path='/') + starter content block, and link it as the "
+                      f"store's home page")
         else:
             dst_store_id = create_record(dst_org, 's_c__Store__c', {'Name': store_name})
             dst_name = store_name
             print(f"  + created store '{store_name}'  ({dst_store_id})")
+            # Every new store needs its own taxonomy to route/cohort its data
+            # (a store without one 404s, even with theme/home page/path set).
+            tax_id = create_record(dst_org, 's_c__Taxonomy__c',
+                                   {'Name': f'{store_name} Taxonomy', 's_c__Store_Id__c': dst_store_id})
+            print(f"  + created taxonomy '{store_name} Taxonomy'  ({tax_id})")
+            if builder_ready:
+                provision_builder_home(dst_org, dst_store_id, store_name)
     else:
         dst_stores = sf_query(dst_org, f"SELECT Id, Name FROM s_c__Store__c WHERE Id = '{dst_store_id}'")
         if not dst_stores:
